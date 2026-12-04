@@ -1,85 +1,34 @@
 import type { ReactNode } from "react";
 import { Monogram, Wordmark } from "@/brand/logo";
-import { localeMeta, locales, type Locale } from "@/i18n/config";
+import type { Locale } from "@/i18n/config";
 import { getDict } from "@/i18n/dict";
 import { href, type RouteKey } from "@/i18n/routes";
 import type { Alternates } from "@/lib/site";
 import type { Theme } from "@/lib/types";
-import { AccountLink } from "./account-link";
+import { AccountMenu } from "./account-menu";
+import { MegaMenu } from "./mega-menu";
+import { MegaMenuContent } from "./mega-menu-content";
+import { LangSwitch, navItems } from "./nav";
 
-type NavItem = { key: RouteKey; label: string };
-
-function navItems(lang: Locale): NavItem[] {
-  const d = getDict(lang).nav;
-  return [
-    { key: "news", label: d.news },
-    { key: "columns", label: d.columns },
-    { key: "reports", label: d.reports },
-    { key: "foreign", label: d.foreign },
-    { key: "archive", label: d.archive },
-    { key: "about", label: d.about },
-  ];
-}
-
-function LangSwitch({ lang, alternates, className = "" }: { lang: Locale; alternates: Alternates; className?: string }) {
+function Menu({ lang, alternates, active, foreign = false }: { lang: Locale; alternates: Alternates; active?: RouteKey; foreign?: boolean }) {
   const d = getDict(lang);
-  return (
-    <ul aria-label={d.common.language} className={`flex items-center gap-0.5 font-label text-[12px] font-semibold uppercase tracking-[0.1em] ${className}`}>
-      {locales.map((l) => {
-        const to = alternates[l] ?? href(l);
-        const cur = l === lang;
-        return (
-          <li key={l}>
-            <a
-              href={to}
-              hrefLang={localeMeta[l].hreflang}
-              lang={l}
-              aria-current={cur ? "true" : undefined}
-              title={alternates[l] ? localeMeta[l].label : `${localeMeta[l].label} · ${getDict(l).nav.home}`}
-              className={`block px-2 py-1 transition-colors duration-150 ${cur ? "text-fg" : "text-muted hover:text-fg"}`}
-            >
-              {localeMeta[l].short}
-            </a>
-          </li>
-        );
-      })}
-    </ul>
+  const top = (
+    <div className="flex min-w-0 items-center gap-5">
+      {foreign ? (
+        <span className="bg-crimson px-3 pb-1.5 pt-2 font-display text-[20px] leading-none text-white">{d.siteName}</span>
+      ) : (
+        <Wordmark />
+      )}
+      <LangSwitch lang={lang} alternates={alternates} className="hidden sm:flex" />
+    </div>
   );
-}
-
-function MobileMenu({ lang, alternates, active }: { lang: Locale; alternates: Alternates; active?: RouteKey }) {
-  const d = getDict(lang);
   return (
-    <details className="menu relative xl:hidden">
-      <summary className="grid h-9 w-9 cursor-pointer place-items-center border border-line-2" aria-label={d.common.menu}>
-        <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden>
-          <path d="M3 6h14M3 10h14M3 14h14" />
-        </svg>
-      </summary>
-      <div className="absolute end-0 top-11 z-30 w-[min(86vw,320px)] border border-line-2 bg-bg p-5 shadow-[0_8px_24px_rgba(0,0,0,0.25)]">
-        <nav>
-          <ul className="font-label text-[15px] font-semibold uppercase tracking-[0.08em]">
-            <li>
-              <a href={href(lang)} className="block border-b border-line py-3">{d.nav.home}</a>
-            </li>
-            {navItems(lang).map((n) => (
-              <li key={n.key}>
-                <a href={href(lang, n.key)} aria-current={active === n.key ? "page" : undefined} className={`block border-b border-line py-3 ${active === n.key ? "text-accent" : ""}`}>
-                  {n.label}
-                </a>
-              </li>
-            ))}
-            <li>
-              <a href={href(lang, "imprint")} className="block border-b border-line py-3">{d.nav.imprint}</a>
-            </li>
-          </ul>
-        </nav>
-        <div className="mt-4 flex items-center justify-between">
-          <LangSwitch lang={lang} alternates={alternates} className="-ms-2" />
-          <AccountLink lang={lang} variant="text" />
-        </div>
+    <MegaMenu label={d.mega.open} closeLabel={d.mega.close} foreign={foreign} top={top}>
+      <MegaMenuContent lang={lang} alternates={alternates} active={active} />
+      <div className="mx-auto max-w-[1320px] px-5 pb-8 sm:hidden">
+        <LangSwitch lang={lang} alternates={alternates} className="-ms-2" />
       </div>
-    </details>
+    </MegaMenu>
   );
 }
 
@@ -109,8 +58,8 @@ function DefaultHeader({ lang, alternates, active }: { lang: Locale; alternates:
         </nav>
         <div className="flex items-center gap-3">
           <LangSwitch lang={lang} alternates={alternates} className="hidden sm:flex" />
-          <AccountLink lang={lang} />
-          <MobileMenu lang={lang} alternates={alternates} active={active} />
+          <AccountMenu lang={lang} />
+          <Menu lang={lang} alternates={alternates} active={active} />
         </div>
       </div>
     </header>
@@ -140,10 +89,8 @@ function ForeignHeader({ lang, alternates, active }: { lang: Locale; alternates:
         </nav>
         <div className="flex items-center gap-3">
           <LangSwitch lang={lang} alternates={alternates} className="hidden sm:flex" />
-          <AccountLink lang={lang} foreign />
-          <div className="bg-navy text-white [--bg:var(--brand-navy)]">
-            <MobileMenu lang={lang} alternates={alternates} active={active} />
-          </div>
+          <AccountMenu lang={lang} foreign />
+          <Menu lang={lang} alternates={alternates} active={active} foreign />
         </div>
       </div>
     </header>

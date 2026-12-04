@@ -1,14 +1,17 @@
 "use server";
 // Görsel yükleme. Şimdilik Supabase Storage (herkese açık "media" kovası); Cloudflare hesabı açılınca R2'ye geçilecek
 // (yalnızca bu dosyadaki depolama bölümü değişir, media tablosu ve arayüz aynı kalır).
+// PDF'ler özel "reports" kovasına gider (bkz. lib/report-pdf.ts).
 import { revalidatePath, updateTag } from "next/cache";
 import { z } from "zod";
 import { assertStaff, audit } from "@/lib/admin/auth";
+import { PRIVATE_BUCKET, PRIVATE_PREFIX } from "@/lib/report-pdf";
 import { CONTENT_TAG, serviceClient } from "@/lib/supabase/clients";
 
 const MAX = 8 * 1024 * 1024;
 const TYPES: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/avif": "avif", "application/pdf": "pdf" };
 const BUCKET = "media";
+
 
 const Meta = z.object({
   alt: z.string().trim().max(300).default(""),
@@ -48,15 +51,22 @@ export async function uploadMedia(fd: FormData): Promise<UploadResult> {
   const meta = Meta.parse(Object.fromEntries(fd));
 
   const db = serviceClient();
-  const { error: bErr } = await db.storage.getBucket(BUCKET);
-  if (bErr) await db.storage.createBucket(BUCKET, { public: true, fileSizeLimit: MAX, allowedMimeTypes: Object.keys(TYPES) });
+  const isPdf = file.type === "application/pdf";
+  const bucket = isPdf ? PRIVATE_BUCKET : BUCKET;
+  const { error: bErr } = await db.storage.getBucket(bucket);
+  if (bErr)
+    await db.storage.createBucket(bucket, {
+      public: !isPdf,
+      fileSizeLimit: MAX,
+      allowedMimeTypes: isPdf ? ["application/pdf"] : Object.keys(TYPES).filter((t) => t !== "application/pdf"),
+    });
 
   const d = new Date();
   const id = crypto.randomUUID();
   const path = `${d.getUTCFullYear()}/${String(d.getUTCMonth() + 1).padStart(2, "0")}/${id}.${ext}`;
-  const { error } = await db.storage.from(BUCKET).upload(path, bytes, { contentType: file.type, cacheControl: "31536000", upsert: false });
+  const { error } = await db.storage.from(bucket).upload(path, bytes, { contentType: file.type, cacheControl: "31536000", upsert: false });
   if (error) return { ok: false, error: `Yükleme başarısız: ${error.message}` };
-  const url = db.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+  const url = isPdf ? `${PRIVATE_PREFIX}${path}` : db.storage.from(bucket).getPublicUrl(path).data.publicUrl;
 
   const { error: mErr } = await db
     .from("media")

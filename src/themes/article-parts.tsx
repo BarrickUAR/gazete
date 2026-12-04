@@ -105,7 +105,7 @@ export function ReportTools({ lang, post }: { lang: Locale; post: LocalizedPost 
   return (
     <div className="no-print flex flex-wrap gap-2 font-label text-[12px] font-semibold uppercase tracking-[0.1em]">
       {post.reportPdf && (
-        <a href={`/api/rapor/${encodeURIComponent(post.id)}/pdf`} className="bg-invert px-4 py-2.5 text-invert-fg hover:opacity-90">{d.downloadPdf}</a>
+        <a href={`/api/rapor/${encodeURIComponent(post.id)}/pdf?lang=${lang}`} className="bg-invert px-4 py-2.5 text-invert-fg hover:opacity-90">{d.downloadPdf}</a>
       )}
       <PrintButton label={d.print} />
     </div>

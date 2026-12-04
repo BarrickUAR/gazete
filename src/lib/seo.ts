@@ -12,13 +12,14 @@ export function pageMeta(lang: Locale, o: { title: string; description?: string;
   const d = getDict(lang);
   const alt = metaAlternates(lang, o.alternates);
   const desc = o.description ?? d.tagline;
+  const img = o.image ? abs(o.image) : `${SITE_URL}/og/site?lang=${lang}`;
   return {
     title: o.title,
     description: desc,
     alternates: alt,
     robots: o.noindex ? { index: false, follow: true } : undefined,
-    openGraph: { title: o.title, description: desc, url: alt.canonical, locale: localeMeta[lang].ogLocale, siteName: d.siteName, type: "website", images: o.image ? [abs(o.image)] : undefined },
-    twitter: { card: "summary_large_image", title: o.title, description: desc, images: o.image ? [abs(o.image)] : undefined },
+    openGraph: { title: o.title, description: desc, url: alt.canonical, locale: localeMeta[lang].ogLocale, siteName: d.siteName, type: "website", images: [{ url: img, width: o.image ? undefined : 1200, height: o.image ? undefined : 630 }] },
+    twitter: { card: "summary_large_image", title: o.title, description: desc, images: [img] },
   };
 }
 
@@ -26,7 +27,7 @@ export function postMeta(lang: Locale, p: LocalizedPost): Metadata {
   const title = p.t.seoTitle || p.t.title;
   const desc = p.t.seoDesc || p.t.dek;
   const alt = metaAlternates(lang, postAlternates(p));
-  const image = p.cover ? abs(p.cover.url) : `${SITE_URL}/icon.svg`;
+  const image = p.cover ? abs(p.cover.url) : `${SITE_URL}/og/${encodeURIComponent(p.id)}?lang=${lang}`;
   return {
     title,
     description: desc,
@@ -44,7 +45,7 @@ export function postMeta(lang: Locale, p: LocalizedPost): Metadata {
       authors: [p.author.name],
       section: p.category.name[lang],
       tags: p.tags.map((t) => t.name[lang]),
-      images: [{ url: image, width: p.cover?.width ?? undefined, height: p.cover?.height ?? undefined, alt: p.cover?.alt ?? title }],
+      images: [{ url: image, width: p.cover ? p.cover.width ?? undefined : 1200, height: p.cover ? p.cover.height ?? undefined : 630, alt: p.cover?.alt || title }],
     },
     twitter: { card: "summary_large_image", title, description: desc, images: [image] },
     other: { "article:section": p.category.name[lang] },

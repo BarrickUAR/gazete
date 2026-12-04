@@ -419,7 +419,11 @@ export function PostEditor({ init, refs, library, isEditor, revisions, justCreat
               <span className={label}>Rapor PDF’i</span>
               {s.reportPdf ? (
                 <p className="truncate text-[12.5px]">
-                  <a href={s.reportPdf} target="_blank" rel="noopener" className="text-accent">{s.reportPdf.split("/").pop()}</a>
+                  {s.id && !dirty ? (
+                    <a href={`/api/rapor/${encodeURIComponent(s.id)}/pdf`} target="_blank" rel="noopener" className="text-accent">{s.reportPdf.split("/").pop()}</a>
+                  ) : (
+                    <span>{s.reportPdf.split("/").pop()}</span>
+                  )}
                 </p>
               ) : (
                 <p className="text-[12.5px] text-muted">PDF yok.</p>

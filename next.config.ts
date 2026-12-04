@@ -39,7 +39,10 @@ const nextConfig: NextConfig = {
     return out;
   },
   async rewrites() {
-    const before = [{ source: "/", destination: "/tr" }];
+    const before = [
+      { source: "/", destination: "/tr" },
+      { source: "/rss.xml", destination: "/tr/rss.xml" },
+    ];
     for (const k of keys) before.push({ source: `/${segments[k].tr}/:path*`, destination: `/tr/${segments[k].tr}/:path*` });
     for (const l of OTHER)
       for (const k of keys)

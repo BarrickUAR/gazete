@@ -60,6 +60,7 @@ export default async function Account({ params, searchParams }: PageProps<"/[lan
           </div>
           <div className="flex flex-wrap gap-2">
             {role !== "subscriber" && (
+              // eslint-disable-next-line @next/next/no-html-link-for-pages -- yönetim ayrı kök düzen: tam sayfa yükleme gerekir
               <a href="/yonetim" className="bg-invert px-4 py-2.5 font-label text-[12px] font-semibold uppercase tracking-[0.1em] text-invert-fg hover:opacity-90">
                 {lang === "tr" ? "Yönetim paneli" : lang === "en" ? "Editor panel" : "لوحة التحرير"}
               </a>
@@ -74,7 +75,7 @@ export default async function Account({ params, searchParams }: PageProps<"/[lan
           </p>
         )}
 
-        <section className="mt-10 grid gap-10 lg:grid-cols-12">
+        <section id="abonelik" className="mt-10 grid scroll-mt-24 gap-10 lg:grid-cols-12">
           <div className="lg:col-span-7">
             <Label accent>{d.account.status}</Label>
             {sub && sub.status !== "pending" && sub.status !== "expired" ? (

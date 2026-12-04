@@ -3,6 +3,7 @@
 // veritabanında da uygular (yazar yayına alamaz). Sürüm ve denetim kayıtları sunucu anahtarıyla yazılır.
 import { revalidatePath, updateTag } from "next/cache";
 import { z } from "zod";
+import { isPrivateRef } from "@/lib/report-pdf";
 import { locales, type Locale } from "@/i18n/config";
 import { assertStaff, audit, can } from "@/lib/admin/auth";
 import { plainText, readMinutes } from "@/lib/data/localize";
@@ -36,7 +37,7 @@ const Payload = z.object({
   coverId: z.string().max(64).nullable().default(null),
   isPremium: z.boolean(),
   sourceUrl: url.default(""),
-  reportPdf: url.default(""),
+  reportPdf: z.union([url, z.string().refine(isPrivateRef, "Geçersiz PDF")]).default(""),
   publishAt: z.string().datetime({ offset: true }).nullable().default(null),
   note: z.string().trim().max(1000).default(""),
   translations: z.object({ tr: Tx.optional(), en: Tx.optional(), ar: Tx.optional() }),

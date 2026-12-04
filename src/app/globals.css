@@ -227,14 +227,6 @@ img {
   font-size: 0.9em;
 }
 
-/* Mobil menü (details/summary, JS'siz) */
-details.menu > summary {
-  list-style: none;
-}
-details.menu > summary::-webkit-details-marker {
-  display: none;
-}
-
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
