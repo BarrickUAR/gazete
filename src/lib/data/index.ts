@@ -44,11 +44,14 @@ export async function searchPosts(lang: Locale, q: Parameters<Repo["search"]>[1]
 }
 
 export async function getRelated(lang: Locale, post: LocalizedPost, n = 4) {
+  // Etiket ve kategori sorguları paralel; etiket eşleşmeleri önce, eksik kalan kategoriden tamamlanır.
   const tag = post.tags[0];
-  const byTag = tag ? await listPosts(lang, { tagId: tag.id, excludeIds: [post.id], limit: n }) : [];
-  if (byTag.length >= n) return byTag;
-  const more = await listPosts(lang, { categoryId: post.category.id, excludeIds: [post.id, ...byTag.map((x) => x.id)], limit: n - byTag.length });
-  return [...byTag, ...more];
+  const [byTag, byCat] = await Promise.all([
+    tag ? listPosts(lang, { tagId: tag.id, excludeIds: [post.id], limit: n }) : Promise.resolve([]),
+    listPosts(lang, { categoryId: post.category.id, excludeIds: [post.id], limit: n }),
+  ]);
+  const seen = new Set(byTag.map((x) => x.id));
+  return [...byTag, ...byCat.filter((x) => !seen.has(x.id))].slice(0, n);
 }
 
 export async function getHome(lang: Locale) {

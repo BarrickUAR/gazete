@@ -21,9 +21,15 @@ export type AdminPostRow = {
 
 const ROW = "id,type,status,is_premium,publish_at,published_at,updated_at,review_note,created_by,category:categories(id,theme),post_translations(locale,title,slug)";
 
+/** Durum sayıları: tek sorguluk RPC (RLS uygulanır: yazar yalnız kendi yazılarını sayar); şema eskiyse 5 sayım sorgusu. */
 export async function statusCounts() {
   const sb = await sessionClient();
   const out: Record<PostStatus, number> = { draft: 0, review: 0, scheduled: 0, published: 0, archived: 0 };
+  const { data, error } = await sb.rpc("post_status_counts");
+  if (!error && Array.isArray(data)) {
+    for (const r of data as { status: PostStatus; n: number }[]) if (r.status in out) out[r.status] = Number(r.n);
+    return out;
+  }
   await Promise.all(
     (Object.keys(out) as PostStatus[]).map(async (s) => {
       const { count } = await sb.from("posts").select("id", { count: "exact", head: true }).eq("status", s);
@@ -33,15 +39,18 @@ export async function statusCounts() {
   return out;
 }
 
-export async function adminPosts(o: { status?: PostStatus; type?: PostType; q?: string; page?: number; size?: number; ids?: string[] } = {}) {
+export async function adminPosts(o: { status?: PostStatus; type?: PostType; q?: string; page?: number; size?: number; ids?: string[]; createdBy?: string; count?: boolean; order?: "updated_at" | "publish_at" | "published_at" } = {}) {
   const sb = await sessionClient();
   const size = o.size ?? 30;
   const page = Math.max(1, o.page ?? 1);
-  let q: any = sb.from("posts").select(ROW, { count: "exact" });
+  // Sayım yalnız sayfalama gereken listede istenir (pano kartlarında gereksiz COUNT taraması yapılmaz).
+  let q: any = sb.from("posts").select(ROW, o.count === false ? undefined : { count: "exact" });
   if (o.status) q = q.eq("status", o.status);
   if (o.type) q = q.eq("type", o.type);
+  if (o.createdBy) q = q.eq("created_by", o.createdBy);
   if (o.ids) q = q.in("id", o.ids.length ? o.ids : ["-"]);
-  const { data, count, error } = await q.order("updated_at", { ascending: false }).range((page - 1) * size, page * size - 1);
+  const order = o.order ?? "updated_at";
+  const { data, count, error } = await q.order(order, { ascending: order === "publish_at", nullsFirst: false }).range((page - 1) * size, page * size - 1);
   if (error) throw error;
   return { rows: (data ?? []) as AdminPostRow[], total: count ?? 0 };
 }

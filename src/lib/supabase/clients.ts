@@ -21,10 +21,19 @@ export function anonClient() {
   return anon;
 }
 
-/** RLS'i atlayan sunucu istemcisi. YALNIZCA sunucuda; kilitli gövde, webhook, cron, yönetim işlemleri. */
+let service: SupabaseClient | null = null;
+/**
+ * RLS'i atlayan sunucu istemcisi. YALNIZCA sunucuda; kilitli gövde, webhook, cron, yönetim işlemleri.
+ * Oturumsuz olduğu için güvenle paylaşılır (istek başına yeni istemci kurmanın maliyeti yok).
+ * fetch önbelleğe alınmaz: yönetim okumaları her zaman taze olmalı.
+ */
 export function serviceClient() {
   if (!hasServiceRole()) throw new Error("SUPABASE_SERVICE_ROLE_KEY eksik");
-  return createClient(URL, SERVICE, { auth: { persistSession: false, autoRefreshToken: false } });
+  service ??= createClient(URL, SERVICE, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    global: { fetch: (input, init) => fetch(input, { ...init, cache: "no-store" }) },
+  });
+  return service;
 }
 
 /** Oturum çerezli istemci (giriş yapmış kullanıcı adına; RLS kullanıcı rolüyle uygulanır). Dinamik sayfalarda. */

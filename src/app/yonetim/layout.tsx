@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { IBM_Plex_Mono, IBM_Plex_Sans, IBM_Plex_Sans_Arabic, Noto_Naskh_Arabic } from "next/font/google";
 import { Monogram } from "@/brand/logo";
 import { LogoutButton } from "@/components/auth-forms";
+import { SessionKeeper } from "@/components/session-keeper";
 import { can, requireStaff, ROLE_LABEL } from "@/lib/admin/auth";
 import type { Role } from "@/lib/types";
 import { AdminNav } from "./nav";
@@ -22,10 +23,13 @@ const ITEMS: NavItem[] = [
   { href: "/yonetim/yazilar", label: "Yazılar", min: "author" },
   { href: "/yonetim/yazilar/yeni", label: "Yeni yazı", min: "author" },
   { href: "/yonetim/medya", label: "Medya", min: "author" },
+  { href: "/yonetim/kategoriler", label: "Kategoriler", min: "editor" },
+  { href: "/yonetim/sosyal", label: "Sosyal paylaşım", min: "editor" },
   { href: "/yonetim/aboneler", label: "Aboneler", min: "editor" },
   { href: "/yonetim/mesajlar", label: "Mesajlar", min: "editor" },
   { href: "/yonetim/kullanicilar", label: "Kullanıcılar", min: "admin" },
   { href: "/yonetim/ayarlar", label: "Ayarlar", min: "admin" },
+  { href: "/yonetim/kayitlar", label: "İşlem kayıtları", min: "editor" },
   { href: "/yonetim/marka", label: "Marka kılavuzu", min: "author" },
 ];
 
@@ -35,6 +39,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   return (
     <html lang="tr" className={`${plex.variable} ${mono.variable} ${plexar.variable} ${naskh.variable}`}>
       <body>
+        <SessionKeeper />
         <div className="t-admin min-h-screen bg-bg font-ui text-fg lg:grid lg:grid-cols-[232px_1fr]">
           <aside className="border-b border-line bg-bg-2 lg:sticky lg:top-0 lg:h-screen lg:border-b-0 lg:border-e">
             <div className="flex items-center justify-between gap-3 px-4 py-4 lg:block">

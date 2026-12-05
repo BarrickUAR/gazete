@@ -2,43 +2,40 @@
 // Medya seçici: kütüphaneden seç ya da yeni yükle (alt metin + kredi ile).
 import { useEffect, useRef, useState } from "react";
 import { uploadMedia } from "@/app/actions/media";
+import { prepareImage } from "@/lib/image-prep";
 import { btn, input, label } from "./ui";
 
 export type MediaItem = { id: string; url: string; alt: string; caption?: string | null; credit?: string | null };
 
-function dims(file: File): Promise<{ width: number; height: number } | null> {
-  if (!file.type.startsWith("image/")) return Promise.resolve(null);
-  return new Promise((res) => {
-    const img = new window.Image();
-    img.onload = () => {
-      res({ width: img.naturalWidth, height: img.naturalHeight });
-      URL.revokeObjectURL(img.src);
-    };
-    img.onerror = () => res(null);
-    img.src = URL.createObjectURL(file);
-  });
-}
-
 export function UploadForm({ onDone, accept = "image/jpeg,image/png,image/webp,image/avif" }: { onDone: (m: MediaItem) => void; accept?: string }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [info, setInfo] = useState<string | null>(null);
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const fd = new FormData(e.currentTarget);
+    const form = e.currentTarget;
+    const fd = new FormData(form);
     const f = fd.get("file") as File | null;
-    if (f) {
-      const d = await dims(f);
-      if (d) {
-        fd.set("width", String(d.width));
-        fd.set("height", String(d.height));
-      }
-    }
     setBusy(true);
     setErr(null);
+    setInfo(null);
+    if (f && f.size) {
+      const p = await prepareImage(f);
+      fd.set("file", p.file);
+      if (p.width && p.height) {
+        fd.set("width", String(p.width));
+        fd.set("height", String(p.height));
+      }
+      if (p.file.size > 8 * 1024 * 1024) {
+        setBusy(false);
+        return setErr("Dosya küçültüldükten sonra da 8 MB'tan büyük.");
+      }
+      if (p.note) setInfo(`Optimize edildi: ${p.note}`);
+    }
     const r = await uploadMedia(fd);
     setBusy(false);
     if (!r.ok) return setErr(r.error);
-    (e.target as HTMLFormElement).reset();
+    form.reset();
     onDone({ ...r.media, caption: String(fd.get("caption") ?? ""), credit: String(fd.get("credit") ?? "") });
   }
   return (
@@ -62,6 +59,7 @@ export function UploadForm({ onDone, accept = "image/jpeg,image/png,image/webp,i
       <div className="flex items-center gap-3 sm:col-span-2">
         <button className={btn.primary} disabled={busy}>{busy ? "Yükleniyor…" : "Yükle"}</button>
         {err && <p role="alert" className="text-[13px] text-[#a42828]">{err}</p>}
+        {info && !err && <p role="status" className="text-[13px] text-muted">{info}</p>}
       </div>
     </form>
   );

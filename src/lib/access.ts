@@ -1,7 +1,9 @@
 // Abonelik / erişim kuralı (yalnız sunucu).
 // Erişim: personel (admin/editor/author) her zaman; abone → status trialing|active ve süresi dolmamış;
 // past_due → dönem bitişinden sonra 7 gün ödemesiz süre.
+import { redirect } from "next/navigation";
 import { hasServiceRole, hasSupabase, serviceClient, sessionClient } from "./supabase/clients";
+import { sessionCookieState } from "./supabase/session-cookie";
 import type { Role } from "./types";
 
 export { GRACE_DAYS, subscriptionGrants, type SubscriptionRow } from "./access-rules";
@@ -12,6 +14,14 @@ export async function currentUser() {
   const sb = await sessionClient();
   const { data } = await sb.auth.getUser();
   return data.user ?? null;
+}
+
+/**
+ * Korumalı SAYFALAR için (sunucu bileşeni): erişim belirteci süresi dolmuşsa önce çerez yazabilen
+ * /api/auth/yenile üzerinden yenilenir, sonra aynı sayfaya dönülür. Route handler/aksiyonlarda gerekmez.
+ */
+export async function ensureFreshSession(path: string) {
+  if (hasSupabase() && (await sessionCookieState()) === "expired") redirect(`/api/auth/yenile?next=${encodeURIComponent(path)}`);
 }
 
 export function roleOf(user: { app_metadata?: Record<string, unknown> } | null): Role {

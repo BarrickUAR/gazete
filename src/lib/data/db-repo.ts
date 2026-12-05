@@ -89,11 +89,17 @@ export const dbRepo: Repo = {
   },
 
   async bySlug(lang, slug) {
+    // Tek tur: slug eşleşmesi gömülü süzgeçle (slugf!inner) yapılır, tüm dillerin çevirileri aynı yanıtta gelir.
     const db = anonClient();
-    const { data: hit, error } = await db.from("post_translations").select("post_id").eq("locale", lang).eq("slug", slug).maybeSingle();
+    let query: any = db
+      .from("posts")
+      .select(`${BASE},category:categories(${CAT}),post_translations(${TX_FULL}),slugf:post_translations!inner(locale,slug)`)
+      .eq("slugf.locale", lang)
+      .eq("slugf.slug", slug);
+    query = visibleFilter(query);
+    const { data, error } = await query.limit(1).maybeSingle();
     if (error) throw error;
-    if (!hit) return null;
-    return this.byId(hit.post_id);
+    return data ? mapPost(data) : null;
   },
 
   async byId(id) {
@@ -155,17 +161,25 @@ export const dbRepo: Repo = {
   },
 
   async allPublished() {
-    let query: any = anonClient().from("posts").select("id,type,updated_at,published_at,category:categories(theme),post_translations(locale,slug)");
-    query = visibleFilter(query);
-    const { data, error } = await query.order("published_at", { ascending: false }).limit(50000);
-    if (error) throw error;
-    return ((data ?? []) as any[]).map((r) => ({
-      id: r.id,
-      type: r.type as PostType,
-      updatedAt: r.updated_at,
-      publishedAt: r.published_at,
-      theme: r.category?.theme ?? "default",
-      slugs: Object.fromEntries((r.post_translations ?? []).map((t: any) => [t.locale, t.slug])),
-    }));
+    // PostgREST tek yanıtta en fazla 1000 satır döndürür (Supabase max-rows); sitemap için sayfa sayfa okunur.
+    const PAGE = 1000;
+    const out: Awaited<ReturnType<Repo["allPublished"]>> = [];
+    for (let from = 0; from < 100_000; from += PAGE) {
+      let query: any = anonClient().from("posts").select("id,type,updated_at,published_at,category:categories(theme),post_translations(locale,slug)");
+      query = visibleFilter(query);
+      const { data, error } = await query.order("published_at", { ascending: false }).order("id").range(from, from + PAGE - 1);
+      if (error) throw error;
+      for (const r of (data ?? []) as any[])
+        out.push({
+          id: r.id,
+          type: r.type as PostType,
+          updatedAt: r.updated_at,
+          publishedAt: r.published_at,
+          theme: r.category?.theme ?? "default",
+          slugs: Object.fromEntries((r.post_translations ?? []).map((t: any) => [t.locale, t.slug])),
+        });
+      if (!data || data.length < PAGE) break;
+    }
+    return out;
   },
 };

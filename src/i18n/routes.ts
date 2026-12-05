@@ -19,6 +19,8 @@ export const segments = {
   category: { tr: "kategori", en: "category" },
   tag: { tr: "etiket", en: "tag" },
   preview: { tr: "onizleme", en: "preview" },
+  forgot: { tr: "sifremi-unuttum", en: "forgot-password" },
+  newPassword: { tr: "yeni-sifre", en: "new-password" },
 } as const;
 
 export type RouteKey = keyof typeof segments;

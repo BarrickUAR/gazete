@@ -4,10 +4,12 @@ import { redirect } from "next/navigation";
 import { getDict } from "@/i18n/dict";
 import { href, withQuery } from "@/i18n/routes";
 import { LogoutButton } from "@/components/auth-forms";
+import { AccountSettings } from "@/components/account-settings";
 import { CancelSubscription } from "@/components/cancel-subscription";
+import { getAuthDict } from "@/i18n/auth-dict";
 import { Shell } from "@/components/shell";
 import { Breadcrumbs, Container, Label } from "@/components/ui";
-import { currentUser, latestSubscription, roleOf, subscriptionGrants } from "@/lib/access";
+import { currentUser, ensureFreshSession, latestSubscription, roleOf, subscriptionGrants } from "@/lib/access";
 import { pageMeta } from "@/lib/seo";
 import { fmtDate, langFrom, staticAlternates } from "@/lib/site";
 import { hasSupabase } from "@/lib/supabase/clients";
@@ -29,15 +31,20 @@ export default async function Account({ params, searchParams }: PageProps<"/[lan
   const lang = await langFrom(params);
   const d = getDict(lang);
   if (!hasSupabase()) redirect(href(lang, "login"));
+  await ensureFreshSession(href(lang, "account"));
   const user = await currentUser();
   if (!user) redirect(withQuery(href(lang, "login"), { next: href(lang, "account") }));
 
   const sp = await searchParams;
   const result = sp.odeme === "ok" ? "ok" : sp.odeme === "hata" ? "hata" : null;
+  const pwSaved = sp.sifre === "ok";
+  const providers = [...new Set((user.identities ?? []).map((i) => i.provider))];
+  if (!providers.length) providers.push("email");
   const role = roleOf(user);
   const sub = await latestSubscription(user.id);
   const active = subscriptionGrants(sub);
-  const name = (user.user_metadata?.display_name as string | undefined) ?? user.email;
+  const meta = user.user_metadata ?? {};
+  const name = ((meta.display_name ?? meta.full_name ?? meta.name) as string | undefined) ?? user.email ?? "";
 
   const rows: [string, string][] = [];
   if (sub) {
@@ -68,6 +75,12 @@ export default async function Account({ params, searchParams }: PageProps<"/[lan
             <LogoutButton lang={lang} />
           </div>
         </div>
+
+        {pwSaved && (
+          <p role="status" className="mt-8 border border-line-2 px-5 py-4 font-ui text-[15px] text-fg">
+            {getAuthDict(lang).pwSaved}
+          </p>
+        )}
 
         {result && (
           <p role="status" className={`mt-8 border px-5 py-4 font-ui text-[15px] ${result === "ok" ? "border-line-2 text-fg" : "border-accent text-accent"}`}>
@@ -114,6 +127,8 @@ export default async function Account({ params, searchParams }: PageProps<"/[lan
             </ul>
           </aside>
         </section>
+
+        <AccountSettings lang={lang} name={name} providers={providers} isStaff={role !== "subscriber"} />
       </Container>
     </Shell>
   );

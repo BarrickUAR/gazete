@@ -14,6 +14,10 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  experimental: {
+    // Medya yükleme sunucu aksiyonuyla yapılır (en fazla 8 MB dosya + multipart payı). Varsayılan 1 MB'tır.
+    serverActions: { bodySizeLimit: "9mb" },
+  },
   images: {
     // Görseller R2 (özel alan adı) üzerinden servis edilir; yerelde /public/img.
     unoptimized: true,

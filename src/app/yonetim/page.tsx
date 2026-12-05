@@ -34,17 +34,17 @@ function Table({ rows, when }: { rows: AdminPostRow[]; when: (r: AdminPostRow) =
 export default async function Dashboard() {
   const { user, role } = await requireStaff("author");
   const editor = can(role, "editor");
-  const [counts, review, scheduled, mine, recent] = await Promise.all([
+  const [counts, review, scheduled, mine, recent, social] = await Promise.all([
     statusCounts(),
-    adminPosts({ status: "review", size: 10 }),
-    adminPosts({ status: "scheduled", size: 10 }),
-    adminPosts({ size: 8 }),
-    adminPosts({ status: "published", size: 6 }),
+    editor ? adminPosts({ status: "review", size: 10, count: false }) : Promise.resolve({ rows: [], total: 0 }),
+    adminPosts({ status: "scheduled", size: 10, count: false, order: "publish_at" }),
+    editor ? Promise.resolve({ rows: [], total: 0 }) : adminPosts({ createdBy: user.id, size: 10, count: false }),
+    adminPosts({ status: "published", size: 6, count: false, order: "published_at" }),
+    editor
+      ? serviceClient().from("social_posts").select("id,post_id,network,error,attempts,created_at").eq("status", "failed").order("created_at", { ascending: false }).limit(5).then((r) => r.data ?? [])
+      : Promise.resolve([]),
   ]);
-  const social = editor
-    ? ((await serviceClient().from("social_posts").select("id,post_id,network,error,attempts,created_at").eq("status", "failed").order("created_at", { ascending: false }).limit(5)).data ?? [])
-    : [];
-  const myDrafts = mine.rows.filter((r) => r.created_by === user.id && (r.status === "draft" || r.status === "review"));
+  const myDrafts = mine.rows.filter((r) => r.status === "draft" || r.status === "review");
 
   const tiles: [string, number, string][] = [
     ["Taslak", counts.draft, "/yonetim/yazilar?durum=draft"],
@@ -82,7 +82,7 @@ export default async function Dashboard() {
           <Table rows={recent.rows} when={(r) => r.published_at} />
         </Card>
         {editor && (
-          <Card title="Sosyal paylaşım hataları">
+          <Card title="Sosyal paylaşım hataları" aside={<Link href="/yonetim/sosyal?durum=failed" className="text-[13px] text-accent">Tümü</Link>}>
             {social.length === 0 ? (
               <p className="py-6 text-center text-[14px] text-muted">Hata yok.</p>
             ) : (

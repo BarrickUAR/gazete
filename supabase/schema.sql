@@ -27,6 +27,7 @@ create table if not exists public.profiles (
   locale text not null default 'tr' check (locale in ('tr', 'en', 'ar')),
   created_at timestamptz not null default now()
 );
+alter table public.profiles add column if not exists avatar_url text;
 
 create table if not exists public.authors (
   id text primary key default gen_random_uuid()::text,
@@ -219,6 +220,25 @@ create index if not exists post_tags_tag_idx on public.post_tags (tag_id);
 create index if not exists subs_user_idx on public.subscriptions (user_id, status);
 create index if not exists social_status_idx on public.social_posts (status, created_at);
 create index if not exists revisions_post_idx on public.revisions (post_id, created_at desc);
+-- Herkese açık akış: yalnız görünür durumlar (kısmi indeks, küçük ve sıcak kalır)
+create index if not exists posts_public_feed_idx on public.posts (published_at desc, id) where status in ('published', 'scheduled');
+create index if not exists posts_public_type_idx on public.posts (type, published_at desc) where status in ('published', 'scheduled');
+create index if not exists posts_public_cat_idx on public.posts (category_id, published_at desc) where status in ('published', 'scheduled');
+-- Yönetim listeleri ve yabancı anahtarlar (join / cascade için)
+create index if not exists posts_admin_idx on public.posts (status, updated_at desc);
+create index if not exists posts_updated_idx on public.posts (updated_at desc);
+create index if not exists posts_author_idx on public.posts (author_id);
+create index if not exists posts_cover_idx on public.posts (cover_id) where cover_id is not null;
+create index if not exists posts_created_by_idx on public.posts (created_by);
+create index if not exists pt_locale_slug_idx on public.post_translations (locale, slug);
+create index if not exists media_created_idx on public.media (created_at desc);
+create index if not exists audit_at_idx on public.audit_log (at desc);
+create index if not exists audit_entity_idx on public.audit_log (entity, entity_id, at desc);
+create index if not exists audit_actor_idx on public.audit_log (actor, at desc);
+create index if not exists subs_user_created_idx on public.subscriptions (user_id, created_at desc);
+create index if not exists social_post_idx on public.social_posts (post_id);
+create index if not exists contact_created_idx on public.contact_messages (created_at desc);
+create index if not exists newsletter_created_idx on public.newsletter (created_at desc);
 
 -- ───────────────────────── Tetikleyiciler ─────────────────────────
 create or replace function public.touch_updated_at() returns trigger language plpgsql as $$
@@ -256,12 +276,18 @@ end $$;
 drop trigger if exists posts_guard on public.posts;
 create trigger posts_guard before insert or update on public.posts for each row execute function public.guard_publish();
 
--- Yeni kullanıcı → profil
+-- Yeni kullanıcı → profil. Google ile girişte ad/avatar full_name/name/avatar_url/picture alanlarından gelir.
 create or replace function public.handle_new_user() returns trigger language plpgsql security definer set search_path = public as $$
 begin
-  insert into public.profiles (id, email, display_name, locale)
-  values (new.id, new.email, coalesce(new.raw_user_meta_data ->> 'display_name', split_part(new.email, '@', 1)),
-          coalesce(new.raw_user_meta_data ->> 'locale', 'tr'))
+  insert into public.profiles (id, email, display_name, locale, avatar_url)
+  values (
+    new.id,
+    coalesce(new.email, ''),
+    left(coalesce(nullif(new.raw_user_meta_data ->> 'display_name', ''), nullif(new.raw_user_meta_data ->> 'full_name', ''),
+                  nullif(new.raw_user_meta_data ->> 'name', ''), split_part(coalesce(new.email, ''), '@', 1)), 120),
+    case when new.raw_user_meta_data ->> 'locale' in ('tr', 'en', 'ar') then new.raw_user_meta_data ->> 'locale' else 'tr' end,
+    left(coalesce(new.raw_user_meta_data ->> 'avatar_url', new.raw_user_meta_data ->> 'picture'), 500)
+  )
   on conflict (id) do nothing;
   return new;
 end $$;
@@ -291,7 +317,21 @@ language sql stable as $$
   order by 1 desc, 2 desc
 $$;
 
+-- Yönetim: kategori/etiket kullanım sayıları (tek sorguda; satırları istemciye taşımadan sayar)
+create or replace function public.category_usage() returns table (category_id text, n bigint)
+language sql stable as $$ select category_id, count(*) from public.posts group by category_id $$;
+create or replace function public.tag_usage() returns table (tag_id text, n bigint)
+language sql stable as $$ select tag_id, count(*) from public.post_tags group by tag_id $$;
+-- Pano: durum başına yazı sayısı tek sorguda. security invoker → RLS uygulanır (yazar yalnız kendi yazılarını sayar).
+create or replace function public.post_status_counts() returns table (status text, n bigint)
+language sql stable security invoker as $$ select status, count(*) from public.posts group by status $$;
+revoke execute on function public.post_status_counts() from anon;
+revoke execute on function public.category_usage() from anon, authenticated;
+revoke execute on function public.tag_usage() from anon, authenticated;
+
 -- ───────────────────────── RLS ─────────────────────────
+-- Not: yetki fonksiyonları ve auth.uid() "(select …)" içinde çağrılır; Postgres bunları sorgu başına bir kez
+-- hesaplar (initPlan). Çıplak çağrı her satırda JWT'yi yeniden ayrıştırır ve büyük tablolarda yavaşlatır.
 do $$
 declare t text;
 begin
@@ -314,26 +354,26 @@ drop policy if exists read_all on public.site_settings;        create policy rea
 drop policy if exists read_all on public.post_tags;            create policy read_all on public.post_tags for select using (true);
 
 -- Personel yazma
-drop policy if exists staff_write on public.media;      create policy staff_write on public.media for all using (public.is_staff()) with check (public.is_staff());
-drop policy if exists staff_write on public.post_tags;  create policy staff_write on public.post_tags for all using (public.is_staff()) with check (public.is_staff());
-drop policy if exists editor_write on public.tags;      create policy editor_write on public.tags for all using (public.is_editor()) with check (public.is_editor());
-drop policy if exists editor_write on public.categories;create policy editor_write on public.categories for all using (public.is_editor()) with check (public.is_editor());
-drop policy if exists editor_write on public.category_translations; create policy editor_write on public.category_translations for all using (public.is_editor()) with check (public.is_editor());
-drop policy if exists admin_write on public.authors;    create policy admin_write on public.authors for all using (public.is_admin()) with check (public.is_admin());
-drop policy if exists admin_write on public.site_settings; create policy admin_write on public.site_settings for all using (public.is_admin()) with check (public.is_admin());
+drop policy if exists staff_write on public.media;      create policy staff_write on public.media for all using ((select public.is_staff())) with check ((select public.is_staff()));
+drop policy if exists staff_write on public.post_tags;  create policy staff_write on public.post_tags for all using ((select public.is_staff())) with check ((select public.is_staff()));
+drop policy if exists editor_write on public.tags;      create policy editor_write on public.tags for all using ((select public.is_editor())) with check ((select public.is_editor()));
+drop policy if exists editor_write on public.categories;create policy editor_write on public.categories for all using ((select public.is_editor())) with check ((select public.is_editor()));
+drop policy if exists editor_write on public.category_translations; create policy editor_write on public.category_translations for all using ((select public.is_editor())) with check ((select public.is_editor()));
+drop policy if exists admin_write on public.authors;    create policy admin_write on public.authors for all using ((select public.is_admin())) with check ((select public.is_admin()));
+drop policy if exists admin_write on public.site_settings; create policy admin_write on public.site_settings for all using ((select public.is_admin())) with check ((select public.is_admin()));
 
 -- Yazılar: herkes yayındakini; editör hepsini; yazar kendi yazdığını görür
 drop policy if exists posts_read on public.posts;
 create policy posts_read on public.posts for select using (
-  public.post_is_public(status, published_at, publish_at) or public.is_editor() or (public.is_staff() and created_by = auth.uid())
+  public.post_is_public(status, published_at, publish_at) or (select public.is_editor()) or ((select public.is_staff()) and created_by = (select auth.uid()))
 );
 drop policy if exists posts_insert on public.posts;
-create policy posts_insert on public.posts for insert with check (public.is_staff() and created_by = auth.uid());
+create policy posts_insert on public.posts for insert with check ((select public.is_staff()) and created_by = (select auth.uid()));
 drop policy if exists posts_update on public.posts;
-create policy posts_update on public.posts for update using (public.is_editor() or (public.is_staff() and created_by = auth.uid()))
-  with check (public.is_editor() or (public.is_staff() and created_by = auth.uid()));
+create policy posts_update on public.posts for update using ((select public.is_editor()) or ((select public.is_staff()) and created_by = (select auth.uid())))
+  with check ((select public.is_editor()) or ((select public.is_staff()) and created_by = (select auth.uid())));
 drop policy if exists posts_delete on public.posts;
-create policy posts_delete on public.posts for delete using (public.is_editor());
+create policy posts_delete on public.posts for delete using ((select public.is_editor()));
 
 drop policy if exists pt_read on public.post_translations;
 create policy pt_read on public.post_translations for select using (
@@ -341,40 +381,45 @@ create policy pt_read on public.post_translations for select using (
 );
 drop policy if exists pt_write on public.post_translations;
 create policy pt_write on public.post_translations for all
-  using (exists (select 1 from public.posts p where p.id = post_id and (public.is_editor() or (public.is_staff() and p.created_by = auth.uid()))))
-  with check (exists (select 1 from public.posts p where p.id = post_id and (public.is_editor() or (public.is_staff() and p.created_by = auth.uid()))));
+  using (exists (select 1 from public.posts p where p.id = post_id and ((select public.is_editor()) or ((select public.is_staff()) and p.created_by = (select auth.uid())))))
+  with check (exists (select 1 from public.posts p where p.id = post_id and ((select public.is_editor()) or ((select public.is_staff()) and p.created_by = (select auth.uid())))));
 
 drop policy if exists premium_staff on public.post_premium;
 create policy premium_staff on public.post_premium for all
-  using (exists (select 1 from public.posts p where p.id = post_id and (public.is_editor() or (public.is_staff() and p.created_by = auth.uid()))))
-  with check (exists (select 1 from public.posts p where p.id = post_id and (public.is_editor() or (public.is_staff() and p.created_by = auth.uid()))));
+  using (exists (select 1 from public.posts p where p.id = post_id and ((select public.is_editor()) or ((select public.is_staff()) and p.created_by = (select auth.uid())))))
+  with check (exists (select 1 from public.posts p where p.id = post_id and ((select public.is_editor()) or ((select public.is_staff()) and p.created_by = (select auth.uid())))));
 
 drop policy if exists rev_staff on public.revisions;
-create policy rev_staff on public.revisions for select using (public.is_staff());
+create policy rev_staff on public.revisions for select using ((select public.is_staff()));
 
 drop policy if exists audit_editor on public.audit_log;
-create policy audit_editor on public.audit_log for select using (public.is_editor());
+create policy audit_editor on public.audit_log for select using ((select public.is_editor()));
 
 drop policy if exists profiles_self on public.profiles;
-create policy profiles_self on public.profiles for select using (id = auth.uid() or public.is_editor());
+create policy profiles_self on public.profiles for select using (id = (select auth.uid()) or (select public.is_editor()));
 -- Profil güncelleme yalnızca sunucu üzerinden (service_role). Kendi tablosunu sorgulayan bir kural
 -- RLS'te sonsuz döngüye girer; rol değişikliği zaten yalnızca sunucuda yapılır.
 drop policy if exists profiles_self_update on public.profiles;
 
 drop policy if exists subs_self on public.subscriptions;
-create policy subs_self on public.subscriptions for select using (user_id = auth.uid() or public.is_editor());
+create policy subs_self on public.subscriptions for select using (user_id = (select auth.uid()) or (select public.is_editor()));
 
 drop policy if exists social_editor on public.social_posts;
-create policy social_editor on public.social_posts for select using (public.is_editor());
+create policy social_editor on public.social_posts for select using ((select public.is_editor()));
 
 drop policy if exists payments_admin on public.payment_events;
-create policy payments_admin on public.payment_events for select using (public.is_admin());
+create policy payments_admin on public.payment_events for select using ((select public.is_admin()));
 
 drop policy if exists contact_editor on public.contact_messages;
-create policy contact_editor on public.contact_messages for select using (public.is_editor());
+create policy contact_editor on public.contact_messages for select using ((select public.is_editor()));
 drop policy if exists newsletter_editor on public.newsletter;
-create policy newsletter_editor on public.newsletter for select using (public.is_editor());
+create policy newsletter_editor on public.newsletter for select using ((select public.is_editor()));
 -- contact_messages / newsletter / subscriptions / payment_events / social_posts yazımı yalnızca sunucu (service_role, RLS'i atlar).
 
 -- ───────────────────────── Depolama ─────────────────────────
--- Görseller Cloudflare R2'de tutulur (ücretsiz çıkış trafiği). Supabase Storage kullanılmaz.
+-- Şimdilik Supabase Storage (R2'ye geçişte yalnız app/actions/media.ts değişir):
+--   media   → herkese açık kova; görseller tarayıcıda WebP'ye çevrilip en fazla 2000 px olarak yüklenir,
+--             Cache-Control 1 yıl (dosya adları benzersiz, üzerine yazılmaz).
+--   reports → ÖZEL kova; rapor PDF'leri. Yalnız sunucu (service_role) okur, /api/rapor/[id]/pdf abonelik kontrolüyle akıtır.
+-- Kovalar ilk yüklemede sunucu tarafından oluşturulur. Storage nesnelerine istemciden yazma politikası yoktur:
+-- tüm yüklemeler sunucu aksiyonu üzerinden (yetki + dosya türü/bayt doğrulaması) yapılır.

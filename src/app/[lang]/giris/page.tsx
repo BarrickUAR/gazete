@@ -13,10 +13,12 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/giris">): 
 export default async function Login({ params, searchParams }: PageProps<"/[lang]/giris">) {
   const lang = await langFrom(params);
   const d = getDict(lang);
-  const next = (await searchParams).next;
+  const sp = await searchParams;
+  const next = sp.next;
+  const err = typeof sp.hata === "string" ? sp.hata : undefined;
   return (
     <AuthFrame lang={lang} alternates={staticAlternates("login")} kicker={d.siteName} title={d.auth.login} intro={d.subscribe.lead}>
-      <LoginForm lang={lang} next={typeof next === "string" ? next : undefined} />
+      <LoginForm lang={lang} next={typeof next === "string" ? next : undefined} error={err} />
     </AuthFrame>
   );
 }

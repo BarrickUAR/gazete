@@ -45,3 +45,5 @@ next-env.d.ts
 # Cloudflare / OpenNext yerel durum
 .wrangler/
 .open-next/
+
+!.env.example

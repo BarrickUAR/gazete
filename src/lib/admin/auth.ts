@@ -1,6 +1,6 @@
 // Yönetim paneli yetki kapısı (yalnız sunucu). Rol JWT app_metadata'dan okunur; yalnızca sunucu yazar.
 import { redirect } from "next/navigation";
-import { currentUser, roleOf } from "../access";
+import { currentUser, ensureFreshSession, roleOf } from "../access";
 import { hasSupabase, serviceClient } from "../supabase/clients";
 import type { Role } from "../types";
 
@@ -9,8 +9,9 @@ const rank: Record<Role, number> = { subscriber: 0, author: 1, editor: 2, admin:
 export const can = (role: Role, min: Role) => rank[role] >= rank[min];
 
 /** Sayfa için: yetkisizse girişe/hesaba yönlendirir. */
-export async function requireStaff(min: Role = "author") {
+export async function requireStaff(min: Role = "author", path = "/yonetim") {
   if (!hasSupabase()) redirect("/giris");
+  await ensureFreshSession(path);
   const user = await currentUser();
   if (!user) redirect(`/giris?next=${encodeURIComponent("/yonetim")}`);
   const role = roleOf(user);
