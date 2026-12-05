@@ -9,6 +9,7 @@ import { author } from "@/lib/seed";
 import { AUTHOR_SAMEAS, orgLd, pageMeta, personLd } from "@/lib/seo";
 import { abs, langFrom, staticAlternates } from "@/lib/site";
 import type { Tag } from "@/lib/types";
+import { A } from "@/components/a";
 
 export const revalidate = 3600;
 
@@ -64,17 +65,17 @@ export default async function About({ params }: PageProps<"/[lang]/kimdir">) {
             <ul className="mt-8 flex flex-wrap gap-2 font-ui text-[13px]">
               {AUTHOR_SAMEAS.slice(0, 1).map((u) => (
                 <li key={u}>
-                  <a href={u} target="_blank" rel="noopener noreferrer me" className="block border border-line-2 px-3 py-1.5 text-fg-2 hover:border-fg hover:text-fg">Habertürk</a>
+                  <A href={u} target="_blank" rel="noopener noreferrer me" className="block border border-line-2 px-3 py-1.5 text-fg-2 hover:border-fg hover:text-fg">Habertürk</A>
                 </li>
               ))}
               {s.social.x && (
                 <li>
-                  <a href={s.social.x} target="_blank" rel="noopener noreferrer me" className="block border border-line-2 px-3 py-1.5 text-fg-2 hover:border-fg hover:text-fg">X</a>
+                  <A href={s.social.x} target="_blank" rel="noopener noreferrer me" className="block border border-line-2 px-3 py-1.5 text-fg-2 hover:border-fg hover:text-fg">X</A>
                 </li>
               )}
               {s.social.instagram && (
                 <li>
-                  <a href={s.social.instagram} target="_blank" rel="noopener noreferrer me" className="block border border-line-2 px-3 py-1.5 text-fg-2 hover:border-fg hover:text-fg">Instagram</a>
+                  <A href={s.social.instagram} target="_blank" rel="noopener noreferrer me" className="block border border-line-2 px-3 py-1.5 text-fg-2 hover:border-fg hover:text-fg">Instagram</A>
                 </li>
               )}
             </ul>
@@ -89,9 +90,9 @@ export default async function About({ params }: PageProps<"/[lang]/kimdir">) {
             <ul className="mt-5 flex flex-wrap gap-2">
               {expertise.map(({ t, n }) => (
                 <li key={t.id}>
-                  <a href={href(lang, "tag", t.slug)} className="flex items-baseline gap-2 bg-bg-3 px-3.5 py-2 font-ui text-[14px] text-fg-2 hover:bg-invert hover:text-invert-fg">
+                  <A href={href(lang, "tag", t.slug)} className="flex items-baseline gap-2 bg-bg-3 px-3.5 py-2 font-ui text-[14px] text-fg-2 hover:bg-invert hover:text-invert-fg">
                     {t.name[lang]} <span className="font-mono text-[11px] opacity-60 tnum">{n}</span>
-                  </a>
+                  </A>
                 </li>
               ))}
             </ul>

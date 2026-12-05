@@ -7,6 +7,7 @@ import { Shell } from "@/components/shell";
 import { Breadcrumbs, Container } from "@/components/ui";
 import { fmtNum, type Alternates } from "@/lib/site";
 import type { ArchiveBucket } from "@/lib/types";
+import { A } from "@/components/a";
 
 export function byYear(buckets: ArchiveBucket[]) {
   const m = new Map<number, ArchiveBucket[]>();
@@ -31,14 +32,14 @@ export function ArchiveNav({ lang, buckets, year, month }: { lang: Locale; bucke
     <nav aria-label={d.archive.title} className="space-y-6">
       {byYear(buckets).map(([y, ms]) => (
         <div key={y} className="border-t border-line-2 pt-4">
-          <a
+          <A
             href={href(lang, "archive", y)}
             aria-current={year === y && !month ? "page" : undefined}
             className={`flex items-baseline justify-between font-display text-[30px] italic leading-none ${year === y ? "text-accent" : "text-head hover:text-accent"}`}
           >
             {y}
             <span className="font-mono text-[11px] not-italic text-muted tnum">{fmtNum(lang, ms.reduce((s, b) => s + b.count, 0))}</span>
-          </a>
+          </A>
           <ul className="mt-3 grid grid-cols-3 gap-1 font-ui text-[13px]">
             {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => {
               const b = ms.find((x) => x.month === m);
@@ -47,14 +48,14 @@ export function ArchiveNav({ lang, buckets, year, month }: { lang: Locale; bucke
               return (
                 <li key={m}>
                   {b ? (
-                    <a
+                    <A
                       href={href(lang, "archive", y, mm(m))}
                       aria-current={cur ? "page" : undefined}
                       title={`${name} ${y} · ${b.count} ${d.archive.posts}`}
                       className={`block truncate px-2 py-1.5 ${cur ? "bg-invert text-invert-fg" : "bg-bg-3 text-fg-2 hover:bg-invert hover:text-invert-fg"}`}
                     >
                       {name}
-                    </a>
+                    </A>
                   ) : (
                     <span className="block truncate px-2 py-1.5 text-muted opacity-50">{name}</span>
                   )}

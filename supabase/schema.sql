@@ -416,10 +416,79 @@ drop policy if exists newsletter_editor on public.newsletter;
 create policy newsletter_editor on public.newsletter for select using ((select public.is_editor()));
 -- contact_messages / newsletter / subscriptions / payment_events / social_posts yazımı yalnızca sunucu (service_role, RLS'i atlar).
 
+-- ───────────────────────── Okur etkileşimi: beğeni + yorum ─────────────────────────
+-- Sayaçlar posts'ta DEĞİL, ayrı post_stats tablosunda: posts'un updated_at ve yayın-yetkisi tetikleyicileri
+-- her beğenide çalışmasın (güncellenme tarihi/sitemap bozulmasın, okur JWT'si yayın korumasına takılmasın).
+-- Tüm yazmalar sunucu aksiyonuyla (oturum + zod + hız sınırı, service_role); RLS istemciden doğrudan yazmayı kapatır.
+create table if not exists public.post_stats (
+  post_id text primary key references public.posts (id) on delete cascade,
+  likes int not null default 0 check (likes >= 0),
+  comments int not null default 0 check (comments >= 0)
+);
+
+create table if not exists public.post_likes (
+  post_id text not null references public.posts (id) on delete cascade,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (post_id, user_id)               -- hesap başına bir beğeni
+);
+create index if not exists post_likes_user_idx on public.post_likes (user_id);
+
+create table if not exists public.comments (
+  id bigint generated always as identity primary key,
+  post_id text not null references public.posts (id) on delete cascade,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  parent_id bigint references public.comments (id) on delete cascade,   -- tek seviye yanıt
+  body text not null check (char_length(body) between 2 and 2000),
+  status text not null default 'visible' check (status in ('visible', 'hidden')),
+  edited_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create index if not exists comments_post_idx on public.comments (post_id, created_at) where status = 'visible';
+create index if not exists comments_parent_idx on public.comments (parent_id) where parent_id is not null;
+create index if not exists comments_user_idx on public.comments (user_id);
+create index if not exists comments_recent_idx on public.comments (created_at desc);
+
+create or replace function public.stats_likes() returns trigger language plpgsql security definer set search_path = public as $
+begin
+  if tg_op = 'INSERT' then
+    insert into post_stats (post_id, likes) values (new.post_id, 1)
+      on conflict (post_id) do update set likes = post_stats.likes + 1;
+  else
+    update post_stats set likes = greatest(likes - 1, 0) where post_id = old.post_id;
+  end if;
+  return null;
+end $;
+drop trigger if exists post_likes_stats on public.post_likes;
+create trigger post_likes_stats after insert or delete on public.post_likes for each row execute function public.stats_likes();
+
+-- Görünür yorum sayısı yeniden sayılır (gizle/göster/sil hepsinde doğru kalır; yazı başına indeksli sayım).
+create or replace function public.stats_comments() returns trigger language plpgsql security definer set search_path = public as $
+declare pid text := coalesce(new.post_id, old.post_id);
+begin
+  -- Yazı silinirken (cascade) sayaç satırı yeniden yaratılmasın
+  if not exists (select 1 from posts where id = pid) then return null; end if;
+  insert into post_stats (post_id, comments)
+    values (pid, (select count(*) from comments where post_id = pid and status = 'visible'))
+    on conflict (post_id) do update set comments = excluded.comments;
+  return null;
+end $;
+drop trigger if exists comments_stats on public.comments;
+create trigger comments_stats after insert or delete or update of status on public.comments for each row execute function public.stats_comments();
+
+alter table public.post_stats enable row level security;   alter table public.post_stats force row level security;
+alter table public.post_likes enable row level security;   alter table public.post_likes force row level security;
+alter table public.comments enable row level security;     alter table public.comments force row level security;
+drop policy if exists read_all on public.post_stats;       create policy read_all on public.post_stats for select using (true);
+drop policy if exists likes_self on public.post_likes;     create policy likes_self on public.post_likes for select using (user_id = (select auth.uid()));
+drop policy if exists comments_read on public.comments;
+create policy comments_read on public.comments for select using (status = 'visible' or (select public.is_editor()));
+
 -- ───────────────────────── Depolama ─────────────────────────
 -- Şimdilik Supabase Storage (R2'ye geçişte yalnız app/actions/media.ts değişir):
 --   media   → herkese açık kova; görseller tarayıcıda WebP'ye çevrilip en fazla 2000 px olarak yüklenir,
 --             Cache-Control 1 yıl (dosya adları benzersiz, üzerine yazılmaz).
+--   avatars → herkese açık kova; profil fotoğrafları <kullanıcı-id>/<rastgele>.webp, tarayıcıda 256 px kareye kırpılır.
 --   reports → ÖZEL kova; rapor PDF'leri. Yalnız sunucu (service_role) okur, /api/rapor/[id]/pdf abonelik kontrolüyle akıtır.
 -- Kovalar ilk yüklemede sunucu tarafından oluşturulur. Storage nesnelerine istemciden yazma politikası yoktur:
 -- tüm yüklemeler sunucu aksiyonu üzerinden (yetki + dosya türü/bayt doğrulaması) yapılır.

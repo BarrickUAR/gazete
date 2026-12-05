@@ -5,6 +5,7 @@ import { btn, Card, EmptyRow, Flash, fmtAdminDate, input, label, PageHead, td, t
 import { requireStaff, ROLE_LABEL } from "@/lib/admin/auth";
 import { serviceClient } from "@/lib/supabase/clients";
 import type { Role } from "@/lib/types";
+import { VForm } from "@/components/form-kit";
 
 export const metadata: Metadata = { title: "Kullanıcılar" };
 export const dynamic = "force-dynamic";
@@ -58,7 +59,7 @@ export default async function Users({ searchParams }: PageProps<"/yonetim/kullan
                     </td>
                     <td className={`${td} text-[13px] text-fg-3 tnum`}>{fmtAdminDate(r.created_at)}</td>
                     <td className={td}>
-                      <form action={setUserRole} className="flex items-center gap-2">
+                      <VForm action={setUserRole} className="flex items-center gap-2">
                         <input type="hidden" name="userId" value={r.id} />
                         <select name="role" defaultValue={r.role} className={`${input} w-auto py-1.5`} aria-label={`${r.email} rolü`} disabled={r.id === user.id}>
                           {ROLES.map((x) => (
@@ -66,7 +67,7 @@ export default async function Users({ searchParams }: PageProps<"/yonetim/kullan
                           ))}
                         </select>
                         {r.id === user.id ? <span className="text-[12.5px] text-muted">Siz</span> : <button className={`${btn.secondary} py-1.5`}>Kaydet</button>}
-                      </form>
+                      </VForm>
                     </td>
                   </tr>
                 ))}
@@ -77,10 +78,10 @@ export default async function Users({ searchParams }: PageProps<"/yonetim/kullan
         </div>
         <aside className="space-y-4">
           <Card title="Ekibe davet et">
-            <form action={inviteUser} className="space-y-3">
+            <VForm action={inviteUser} className="space-y-3">
               <label className="block">
                 <span className={label}>E-posta</span>
-                <input name="email" type="email" required className={input} />
+                <input name="email" type="email" required maxLength={200} autoComplete="off" spellCheck={false} className={input} />
               </label>
               <label className="block">
                 <span className={label}>Ad (isteğe bağlı)</span>
@@ -96,7 +97,7 @@ export default async function Users({ searchParams }: PageProps<"/yonetim/kullan
               </label>
               <button className={`${btn.primary} w-full`}>Davet gönder</button>
               <p className="text-[12.5px] text-muted">Davetli e-postadaki bağlantıyla girer; sonra Giriş sayfasından e-posta bağlantısıyla ya da şifre belirleyerek girebilir.</p>
-            </form>
+            </VForm>
           </Card>
           <Card title="Roller">
             <dl className="space-y-2.5 text-[13.5px]">

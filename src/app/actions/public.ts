@@ -55,3 +55,27 @@ export async function subscribeNewsletter(_prev: FormState, fd: FormData): Promi
   const { error } = await serviceClient().from("newsletter").upsert({ email: parsed.data.email, locale: parsed.data.locale }, { onConflict: "email", ignoreDuplicates: true });
   return error ? { ok: false, error: "server" } : { ok: true };
 }
+
+// Haber ipucu (ana sayfa CTA'sı): ne/nerede/neden alanları tek bir ihbar mesajında birleşir (contact_messages, kind=ihbar).
+const Tip = z.object({
+  what: z.string().trim().min(5).max(200),
+  where: z.string().trim().max(120).optional().or(z.literal("")),
+  why: z.string().trim().min(10).max(3000),
+  name: z.string().trim().max(120).optional().or(z.literal("")),
+  email: z.string().trim().toLowerCase().email().max(200),
+  website: z.string().max(0).optional().or(z.literal("")),
+});
+
+export async function sendTip(_prev: FormState, fd: FormData): Promise<FormState> {
+  const parsed = Tip.safeParse(Object.fromEntries(fd));
+  if (!parsed.success) return { ok: false, error: "invalid", fields: parsed.error.issues.map((i) => String(i.path[0])) };
+  const t = parsed.data;
+  if (t.website) return { ok: true }; // bot
+  if (await limited("tip", 5, 10 * 60_000)) return { ok: false, error: "rate" };
+  if (!hasServiceRole()) return { ok: false, error: "unavailable" };
+  const message = [`Konu: ${t.what}`, t.where ? `Yer: ${t.where}` : null, "", t.why].filter((l) => l !== null).join("\n");
+  const { error } = await serviceClient()
+    .from("contact_messages")
+    .insert({ kind: "ihbar", name: t.name || "İsimsiz", email: t.email, message });
+  return error ? { ok: false, error: "server" } : { ok: true };
+}

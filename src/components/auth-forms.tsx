@@ -7,6 +7,9 @@ import { getAuthDict } from "@/i18n/auth-dict";
 import { getDict } from "@/i18n/dict";
 import { href, withQuery } from "@/i18n/routes";
 import { browserClient } from "@/lib/supabase/browser";
+import { A } from "@/components/a";
+import { FieldError, useValidator, type Validator } from "./form-kit";
+import { Req } from "./forms";
 
 const field = "w-full border border-line-2 bg-bg px-4 py-3 font-ui text-[15px] text-fg placeholder:text-muted focus:border-fg focus:outline-none";
 const btn = "w-full bg-invert px-5 py-3.5 font-label text-[13px] font-semibold uppercase tracking-[0.1em] text-invert-fg transition-opacity duration-150 hover:opacity-90 disabled:opacity-50";
@@ -35,7 +38,9 @@ function errorText(lang: Locale, e: { code?: string; status?: number } | null) {
   if (code === "email_not_confirmed") return a.errUnconfirmed;
   if (code === "user_already_exists" || code === "email_exists") return a.errExists;
   if (code === "weak_password") return a.errWeak;
+  if (code === "email_address_invalid" || code === "validation_failed") return a.errEmail;
   if (code.includes("rate_limit") || e?.status === 429) return a.errRate;
+  if (code === "email_address_not_authorized" || code === "unexpected_failure" || (e?.status ?? 0) >= 500) return a.errMail;
   return a.errGeneric;
 }
 
@@ -53,7 +58,7 @@ function Unavailable({ lang }: { lang: Locale }) {
 }
 
 /** Şifre alanı: göster/gizle düğmesiyle. */
-function PasswordInput({ lang, name, autoComplete, label, onChange, minLength = 8 }: { lang: Locale; name: string; autoComplete: string; label: string; onChange?: (v: string) => void; minLength?: number }) {
+function PasswordInput({ lang, v, name, autoComplete, label, onChange, minLength = 8, rule }: { lang: Locale; v: Validator; name: string; autoComplete: string; label: string; onChange?: (v: string) => void; minLength?: number; rule?: (v: string) => string | null }) {
   const a = getAuthDict(lang);
   const [show, setShow] = useState(false);
   const id = useId();
@@ -61,6 +66,7 @@ function PasswordInput({ lang, name, autoComplete, label, onChange, minLength = 
     <div>
       <label htmlFor={id} className={lbl}>
         {label}
+        <Req />
       </label>
       <div className="relative">
         <input
@@ -71,8 +77,13 @@ function PasswordInput({ lang, name, autoComplete, label, onChange, minLength = 
           minLength={minLength}
           maxLength={128}
           autoComplete={autoComplete}
-          onChange={(e) => onChange?.(e.target.value)}
+          onChange={(e) => {
+            // Ek kural (güçlü şifre, eşleşme): tarayıcının özel geçerlilik mesajı olarak işlenir.
+            e.target.setCustomValidity((e.target.value && rule?.(e.target.value)) || "");
+            onChange?.(e.target.value);
+          }}
           className={`${field} pe-20`}
+          {...v.a11y(name)}
         />
         <button
           type="button"
@@ -84,6 +95,7 @@ function PasswordInput({ lang, name, autoComplete, label, onChange, minLength = 
           {show ? a.hide : a.show}
         </button>
       </div>
+      <FieldError v={v} name={name} />
     </div>
   );
 }
@@ -193,12 +205,14 @@ export function LoginForm({ lang, next, error }: { lang: Locale; next?: string; 
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<Msg>(error ? { ok: false, text: a[CALLBACK_ERRORS[error] ?? "errLink"] } : null);
   const [unconfirmed, setUnconfirmed] = useState<string | null>(null);
+  const v = useValidator(lang);
   const to = safeNext(next, href(lang, "account"));
 
   if (!sb) return <Unavailable lang={lang} />;
 
   async function onPassword(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (busy) return;
     const f = new FormData(e.currentTarget);
     const email = String(f.get("email")).trim();
     setBusy(true);
@@ -216,7 +230,12 @@ export function LoginForm({ lang, next, error }: { lang: Locale; next?: string; 
 
   async function onMagic(e: React.MouseEvent<HTMLButtonElement>) {
     const input = e.currentTarget.form!.querySelector<HTMLInputElement>("input[name=email]")!;
-    if (!input.reportValidity()) return;
+    // Bağlantı için yalnız e-posta gerekir: şifre alanı burada denetlenmez.
+    const pw = e.currentTarget.form!.querySelector<HTMLInputElement>("input[name=password]");
+    pw?.removeAttribute("required");
+    const ok = v.check(e.currentTarget.form!);
+    pw?.setAttribute("required", "");
+    if (!ok) return;
     setBusy(true);
     setMsg(null);
     const { error } = await sb!.auth.signInWithOtp({ email: input.value.trim(), options: { emailRedirectTo: callbackUrl(to), shouldCreateUser: false } });
@@ -228,19 +247,22 @@ export function LoginForm({ lang, next, error }: { lang: Locale; next?: string; 
   return (
     <div className="space-y-4">
       <GoogleButton lang={lang} next={to} disabled={busy} onError={setMsg} />
-      <form onSubmit={onPassword} className="space-y-4">
-        <label className="block">
-          <span className={lbl}>{d.email}</span>
-          <input name="email" type="email" required autoComplete="email" inputMode="email" maxLength={254} className={field} />
-        </label>
-        <PasswordInput lang={lang} name="password" autoComplete="current-password" label={d.password} minLength={6} />
-        <div className="flex justify-end">
-          <a href={withQuery(href(lang, "forgot"), { next })} className="font-ui text-[13.5px] text-fg-3 underline underline-offset-4 hover:text-fg">
-            {a.forgot}
-          </a>
+      <form {...v.form} onSubmit={v.guard(onPassword)} className="space-y-4">
+        <div>
+          <label className="block">
+            <span className={lbl}>{d.email}<Req /></span>
+            <input name="email" type="email" required autoComplete="email" inputMode="email" spellCheck={false} maxLength={254} className={field} {...v.a11y("email")} />
+          </label>
+          <FieldError v={v} name="email" />
         </div>
-        <button className={btn} disabled={busy}>
-          {d.login}
+        <PasswordInput lang={lang} v={v} name="password" autoComplete="current-password" label={d.password} minLength={6} />
+        <div className="flex justify-end">
+          <A href={withQuery(href(lang, "forgot"), { next })} className="font-ui text-[13.5px] text-fg-3 underline underline-offset-4 hover:text-fg">
+            {a.forgot}
+          </A>
+        </div>
+        <button className={btn} disabled={busy} aria-busy={busy || undefined}>
+          {busy ? "…" : d.login}
         </button>
         <Note msg={msg} />
         {unconfirmed && <ResendButton lang={lang} email={unconfirmed} />}
@@ -252,9 +274,9 @@ export function LoginForm({ lang, next, error }: { lang: Locale; next?: string; 
         </div>
         <p className="pt-2 font-ui text-[14px] text-fg-3">
           {d.noAccount}{" "}
-          <a href={withQuery(href(lang, "register"), { next })} className={link}>
+          <A href={withQuery(href(lang, "register"), { next })} className={link}>
             {d.register}
-          </a>
+          </A>
         </p>
       </form>
     </div>
@@ -269,6 +291,7 @@ export function RegisterForm({ lang, next }: { lang: Locale; next?: string }) {
   const [msg, setMsg] = useState<Msg>(null);
   const [pw, setPw] = useState("");
   const [sentTo, setSentTo] = useState<string | null>(null);
+  const v = useValidator(lang);
   const to = safeNext(next, href(lang, "subscribe"));
 
   if (!sb) return <Unavailable lang={lang} />;
@@ -279,6 +302,7 @@ export function RegisterForm({ lang, next }: { lang: Locale; next?: string }) {
     const email = String(f.get("email")).trim();
     const password = String(f.get("password"));
     if (!validPw(password)) return setMsg({ ok: false, text: a.errWeak });
+    if (busy) return;
     setBusy(true);
     setMsg(null);
     const { data, error } = await sb!.auth.signUp({
@@ -301,42 +325,51 @@ export function RegisterForm({ lang, next }: { lang: Locale; next?: string }) {
         <p className="font-display text-[26px] leading-[1.1] text-head">{a.checkInbox}</p>
         <p className="font-ui text-[15px] leading-[1.6] text-fg-2">{a.checkInboxText(sentTo)}</p>
         <ResendButton lang={lang} email={sentTo} />
-        <a href={withQuery(href(lang, "login"), { next })} className={`${link} inline-block font-ui text-[14px]`}>
+        <A href={withQuery(href(lang, "login"), { next })} className={`${link} inline-block font-ui text-[14px]`}>
           {a.backToLogin}
-        </a>
+        </A>
       </div>
     );
 
   return (
     <div className="space-y-4">
       <GoogleButton lang={lang} next={to} disabled={busy} onError={setMsg} />
-      <form onSubmit={onSubmit} className="space-y-4">
-        <label className="block">
-          <span className={lbl}>{d.name}</span>
-          <input name="name" required minLength={2} maxLength={120} autoComplete="name" className={field} />
-        </label>
-        <label className="block">
-          <span className={lbl}>{d.email}</span>
-          <input name="email" type="email" required autoComplete="email" inputMode="email" maxLength={254} className={field} />
-        </label>
+      <form {...v.form} onSubmit={v.guard(onSubmit)} className="space-y-4">
         <div>
-          <PasswordInput lang={lang} name="password" autoComplete="new-password" label={d.password} onChange={setPw} />
+          <label className="block">
+            <span className={lbl}>{d.name}<Req /></span>
+            <input name="name" required minLength={2} maxLength={120} autoComplete="name" className={field} {...v.a11y("name")} />
+          </label>
+          <FieldError v={v} name="name" />
+        </div>
+        <div>
+          <label className="block">
+            <span className={lbl}>{d.email}<Req /></span>
+            <input name="email" type="email" required autoComplete="email" inputMode="email" spellCheck={false} maxLength={254} className={field} {...v.a11y("email")} />
+          </label>
+          <FieldError v={v} name="email" />
+        </div>
+        <div>
+          <PasswordInput lang={lang} v={v} name="password" autoComplete="new-password" label={d.password} onChange={setPw} rule={(x) => (validPw(x) ? null : a.errWeak)} />
           <Strength lang={lang} pw={pw} />
         </div>
-        <label className="flex items-start gap-3 font-ui text-[13.5px] leading-[1.5] text-fg-3">
-          <input type="checkbox" name="terms" required className="mt-1 h-4 w-4 shrink-0" />
-          <span>{a.acceptTerms}</span>
-        </label>
-        <button className={btn} disabled={busy}>
-          {d.register}
+        <div>
+          <label className="flex items-start gap-3 font-ui text-[13.5px] leading-[1.5] text-fg-3">
+            <input type="checkbox" name="terms" required className="mt-1 h-4 w-4 shrink-0 accent-[var(--accent)]" {...v.a11y("terms")} />
+            <span>{a.acceptTerms}</span>
+          </label>
+          <FieldError v={v} name="terms" />
+        </div>
+        <button className={btn} disabled={busy} aria-busy={busy || undefined}>
+          {busy ? "…" : d.register}
         </button>
         <Note msg={msg} />
         <p className="font-ui text-[12.5px] leading-[1.5] text-muted">{a.terms}</p>
         <p className="pt-1 font-ui text-[14px] text-fg-3">
           {d.haveAccount}{" "}
-          <a href={withQuery(href(lang, "login"), { next })} className={link}>
+          <A href={withQuery(href(lang, "login"), { next })} className={link}>
             {d.login}
-          </a>
+          </A>
         </p>
       </form>
     </div>
@@ -349,10 +382,12 @@ export function ForgotForm({ lang, next }: { lang: Locale; next?: string }) {
   const sb = browserClient();
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<Msg>(null);
+  const v = useValidator(lang);
   if (!sb) return <Unavailable lang={lang} />;
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (busy) return;
     const email = String(new FormData(e.currentTarget).get("email")).trim();
     setBusy(true);
     const after = withQuery(href(lang, "newPassword"), { next: safeNext(next, "") || undefined });
@@ -363,18 +398,21 @@ export function ForgotForm({ lang, next }: { lang: Locale; next?: string }) {
   }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-4">
-      <label className="block">
-        <span className={lbl}>{d.email}</span>
-        <input name="email" type="email" required autoComplete="email" inputMode="email" maxLength={254} className={field} />
-      </label>
+    <form {...v.form} onSubmit={v.guard(onSubmit)} className="space-y-4">
+      <div>
+        <label className="block">
+          <span className={lbl}>{d.email}<Req /></span>
+          <input name="email" type="email" required autoComplete="email" inputMode="email" spellCheck={false} maxLength={254} className={field} {...v.a11y("email")} />
+        </label>
+        <FieldError v={v} name="email" />
+      </div>
       <button className={btn} disabled={busy || msg?.ok}>
         {a.forgotSend}
       </button>
       <Note msg={msg} />
-      <a href={withQuery(href(lang, "login"), { next })} className={`${link} inline-block font-ui text-[14px]`}>
+      <A href={withQuery(href(lang, "login"), { next })} className={`${link} inline-block font-ui text-[14px]`}>
         {a.backToLogin}
-      </a>
+      </A>
     </form>
   );
 }
@@ -386,6 +424,7 @@ export function NewPasswordForm({ lang, next }: { lang: Locale; next?: string })
   const [msg, setMsg] = useState<Msg>(null);
   const [pw, setPw] = useState("");
   const [hasSession, setHasSession] = useState<boolean | null>(null);
+  const v = useValidator(lang);
 
   useEffect(() => {
     sb?.auth.getSession().then(({ data }) => setHasSession(Boolean(data.session)));
@@ -397,9 +436,9 @@ export function NewPasswordForm({ lang, next }: { lang: Locale; next?: string })
     return (
       <div className="space-y-4 border border-line-2 p-6">
         <p className="font-ui text-[15px] leading-[1.6] text-fg-2">{a.noSession}</p>
-        <a href={href(lang, "forgot")} className={`${btn} inline-block text-center`}>
+        <A href={href(lang, "forgot")} className={`${btn} inline-block text-center`}>
           {a.requestAgain}
-        </a>
+        </A>
       </div>
     );
 
@@ -418,14 +457,14 @@ export function NewPasswordForm({ lang, next }: { lang: Locale; next?: string })
   }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-4">
+    <form {...v.form} onSubmit={v.guard(onSubmit)} className="space-y-4">
       <div>
-        <PasswordInput lang={lang} name="password" autoComplete="new-password" label={a.newPw} onChange={setPw} />
+        <PasswordInput lang={lang} v={v} name="password" autoComplete="new-password" label={a.newPw} onChange={setPw} rule={(x) => (validPw(x) ? null : a.errWeak)} />
         <Strength lang={lang} pw={pw} />
       </div>
-      <PasswordInput lang={lang} name="password2" autoComplete="new-password" label={a.newPw2} />
-      <button className={btn} disabled={busy}>
-        {a.savePw}
+      <PasswordInput lang={lang} v={v} name="password2" autoComplete="new-password" label={a.newPw2} rule={(x) => (x === pw ? null : a.errMismatch)} />
+      <button className={btn} disabled={busy} aria-busy={busy || undefined}>
+        {busy ? "…" : a.savePw}
       </button>
       <Note msg={msg} />
     </form>

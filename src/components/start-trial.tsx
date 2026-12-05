@@ -4,6 +4,14 @@ import { useRef, useState } from "react";
 import type { Locale } from "@/i18n/config";
 import { getDict } from "@/i18n/dict";
 import { href, withQuery } from "@/i18n/routes";
+import { A } from "@/components/a";
+import { FieldError, useValidator } from "./form-kit";
+import { Req } from "./forms";
+
+import { validTc } from "@/lib/tc-kimlik";
+
+const TC_MSG = { tr: "Geçerli bir T.C. kimlik numarası girin (11 hane).", en: "Enter a valid Turkish ID number (11 digits).", ar: "أدخل رقم هوية تركية صالحًا (11 رقمًا)." } as const;
+const PHONE_MSG = { tr: "Geçerli bir cep telefonu girin (ör. +90 532 123 45 67).", en: "Enter a valid mobile number (e.g. +90 532 123 45 67).", ar: "أدخل رقم هاتف صالحًا (مثل ‎+90 532 123 45 67)." } as const;
 
 const field = "w-full border border-line-2 bg-bg px-4 py-3 font-ui text-[15px] text-fg placeholder:text-muted focus:border-fg focus:outline-none";
 const lbl = "mb-1.5 block font-label text-[12px] font-semibold uppercase tracking-[0.12em] text-muted";
@@ -21,6 +29,7 @@ export function StartTrial({ lang, prices, enabled }: { lang: Locale; prices: { 
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<{ text: string; login?: boolean; fields?: string[] } | null>(null);
   const [embedded, setEmbedded] = useState(false);
+  const v = useValidator(lang);
   const host = useRef<HTMLDivElement>(null);
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
@@ -43,7 +52,11 @@ export function StartTrial({ lang, prices, enabled }: { lang: Locale; prices: { 
     if (res.status === 401) return setErr({ text: d.subscribe.needLogin, login: true });
     if (res.status === 409) return setErr({ text: t.already });
     if (res.status === 503) return setErr({ text: d.subscribe.unavailable });
-    if (res.status === 400) return setErr({ text: t.invalid, fields: j.fields });
+    if (res.status === 400) {
+      // Sunucu alan yolları "billing.name" biçiminde gelir.
+      v.serverFields(((j.fields ?? []) as string[]).map((x) => x.split(".").pop() ?? x));
+      return setErr({ text: t.invalid, fields: j.fields });
+    }
     if (!res.ok) return setErr({ text: t.provider });
     if (j.kind === "redirect") return window.location.assign(j.url);
     if (j.kind === "embed" && host.current) {
@@ -61,13 +74,31 @@ export function StartTrial({ lang, prices, enabled }: { lang: Locale; prices: { 
     }
   }
 
-  const bad = (k: string) => err?.fields?.some((f) => f.endsWith(k)) || undefined;
+  const row = (name: string, label: string, input: React.ReactNode, wide = false, optional = false) => (
+    <div className={wide ? "sm:col-span-2" : ""}>
+      <label>
+        <span className={lbl}>
+          {label}
+          {!optional && <Req />}
+        </span>
+        {input}
+      </label>
+      <FieldError v={v} name={name} />
+    </div>
+  );
 
   return (
     <div>
       <div ref={host} />
       {!embedded && (
-        <form onSubmit={submit} className="space-y-8">
+        <form
+          {...v.form}
+          onSubmit={(e) => {
+            if (!v.check(e.currentTarget)) return e.preventDefault();
+            submit(e);
+          }}
+          className="space-y-8"
+        >
           <fieldset>
             <legend className="sr-only">{d.subscribe.title}</legend>
             <div className="grid gap-3 sm:grid-cols-2">
@@ -89,36 +120,39 @@ export function StartTrial({ lang, prices, enabled }: { lang: Locale; prices: { 
           <fieldset disabled={!enabled} className="space-y-4">
             <legend className="font-label text-[12px] font-semibold uppercase tracking-[0.14em] text-fg">{t.billing}</legend>
             <div className="grid gap-4 sm:grid-cols-2">
-              <label>
-                <span className={lbl}>{t.name}</span>
-                <input name="name" required minLength={2} maxLength={60} autoComplete="given-name" className={field} aria-invalid={bad("name")} />
-              </label>
-              <label>
-                <span className={lbl}>{t.surname}</span>
-                <input name="surname" required minLength={2} maxLength={60} autoComplete="family-name" className={field} aria-invalid={bad("surname")} />
-              </label>
-              <label>
-                <span className={lbl}>{t.phone}</span>
-                <input name="phone" type="tel" required autoComplete="tel" placeholder="+90 5xx xxx xx xx" className={field} aria-invalid={bad("phone")} />
-              </label>
-              <label>
-                <span className={lbl}>{t.city}</span>
-                <input name="city" required minLength={2} maxLength={60} autoComplete="address-level1" className={field} aria-invalid={bad("city")} />
-              </label>
-              <label className="sm:col-span-2">
-                <span className={lbl}>{t.address}</span>
-                <input name="address" required minLength={5} maxLength={250} autoComplete="street-address" className={field} aria-invalid={bad("address")} />
-              </label>
-              <label className="sm:col-span-2">
-                <span className={lbl}>{t.tc}</span>
-                <input name="identityNumber" inputMode="numeric" pattern="\d{11}" maxLength={11} className={field} aria-invalid={bad("identityNumber")} />
-              </label>
+              {row("name", t.name, <input name="name" required minLength={2} maxLength={60} autoComplete="given-name" className={field} {...v.a11y("name")} />)}
+              {row("surname", t.surname, <input name="surname" required minLength={2} maxLength={60} autoComplete="family-name" className={field} {...v.a11y("surname")} />)}
+              {row(
+                "phone",
+                t.phone,
+                <input name="phone" type="tel" required inputMode="tel" autoComplete="tel" maxLength={20} pattern="\+?[0-9 ()\-]{10,20}" data-msg={PHONE_MSG[lang]} placeholder="+90 5xx xxx xx xx" className={field} {...v.a11y("phone")} />,
+              )}
+              {row("city", t.city, <input name="city" required minLength={2} maxLength={60} autoComplete="address-level1" className={field} {...v.a11y("city")} />)}
+              {row("address", t.address, <input name="address" required minLength={5} maxLength={250} autoComplete="street-address" className={field} {...v.a11y("address")} />, true)}
+              {row(
+                "identityNumber",
+                t.tc,
+                <input
+                  name="identityNumber"
+                  inputMode="numeric"
+                  maxLength={11}
+                  autoComplete="off"
+                  onChange={(e) => {
+                    e.target.value = e.target.value.replace(/\D/g, "");
+                    e.target.setCustomValidity(e.target.value && !validTc(e.target.value) ? TC_MSG[lang] : "");
+                  }}
+                  className={field}
+                  {...v.a11y("identityNumber")}
+                />,
+                true,
+                true,
+              )}
             </div>
           </fieldset>
 
           <div className="space-y-3">
-            <button disabled={busy || !enabled} className="w-full bg-invert px-5 py-4 font-label text-[14px] font-semibold uppercase tracking-[0.1em] text-invert-fg transition-opacity duration-150 hover:opacity-90 disabled:opacity-50">
-              {d.subscribe.start}
+            <button disabled={busy || !enabled} aria-busy={busy || undefined} className="w-full bg-invert px-5 py-4 font-label text-[14px] font-semibold uppercase tracking-[0.1em] text-invert-fg transition-opacity duration-150 hover:opacity-90 disabled:opacity-50">
+              {busy ? "…" : d.subscribe.start}
             </button>
             <p className="font-ui text-[13px] leading-[1.55] text-muted">{enabled ? t.secure : d.subscribe.unavailable}</p>
             <p className="font-ui text-[13px] leading-[1.55] text-muted">{d.subscribe.afterTrial}</p>
@@ -127,9 +161,9 @@ export function StartTrial({ lang, prices, enabled }: { lang: Locale; prices: { 
                 {err.text}{" "}
                 {err.login && (
                   <>
-                    <a href={withQuery(href(lang, "login"), { next: href(lang, "subscribe") })} className="font-semibold underline">{d.auth.login}</a>
+                    <A href={withQuery(href(lang, "login"), { next: href(lang, "subscribe") })} className="font-semibold underline">{d.auth.login}</A>
                     {" · "}
-                    <a href={withQuery(href(lang, "register"), { next: href(lang, "subscribe") })} className="font-semibold underline">{d.auth.register}</a>
+                    <A href={withQuery(href(lang, "register"), { next: href(lang, "subscribe") })} className="font-semibold underline">{d.auth.register}</A>
                   </>
                 )}
               </p>

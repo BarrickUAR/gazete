@@ -6,6 +6,8 @@ import { Breadcrumbs, Container, Cover, Label, PostCard } from "@/components/ui"
 import { postHref, typeListRoute } from "@/lib/site";
 import type { LocalizedPost, RichDoc } from "@/lib/types";
 import { ArticleBody, Byline, ReportTools, Toc } from "../article-parts";
+import { A } from "@/components/a";
+import { Engagement } from "@/components/engagement";
 
 export function DefaultArticle({ lang, post, related, latest, premium }: { lang: Locale; post: LocalizedPost; related: LocalizedPost[]; latest: LocalizedPost[]; premium?: RichDoc | null }) {
   const d = getDict(lang);
@@ -46,28 +48,31 @@ export function DefaultArticle({ lang, post, related, latest, premium }: { lang:
           <div className="mt-10 max-w-[68ch]">
             <ArticleBody lang={lang} post={post} dropcap={post.type === "kose"} premium={premium} />
           </div>
+          <div className="mt-16 max-w-[68ch]">
+            <Engagement lang={lang} postId={post.id} />
+          </div>
         </div>
 
         <aside className="lg:col-span-4">
           <div className="space-y-10 lg:sticky lg:top-24">
             <Toc lang={lang} post={post} />
-            <a href={href(lang, "about")} className="group grid grid-cols-[64px_1fr] items-center gap-4 border-t border-line-2 pt-5">
+            <A href={href(lang, "about")} className="group grid grid-cols-[64px_1fr] items-center gap-4 border-t border-line-2 pt-5">
               <img src="/img/avatar.jpg" alt="" width={64} height={64} className="h-16 w-16 object-cover grayscale" />
               <span>
                 <span className="block font-display text-[22px] italic leading-none text-head">{post.author.name}</span>
                 <span className="mt-1.5 block font-ui text-[12.5px] leading-[1.45] text-muted">{post.author.role[lang]}</span>
               </span>
-            </a>
+            </A>
             {latest.length > 0 && (
               <div className="border-t border-line-2 pt-5">
                 <Label>{d.common.latest}</Label>
                 <ol className="mt-2">
                   {latest.map((p, i) => (
                     <li key={p.id} className="border-b border-line">
-                      <a href={postHref(lang, p)} className="group grid grid-cols-[1.75rem_1fr] gap-2 py-3.5">
+                      <A href={postHref(lang, p)} className="group grid grid-cols-[1.75rem_1fr] gap-2 py-3.5">
                         <span className="font-mono text-[11px] text-muted tnum">{String(i + 1).padStart(2, "0")}</span>
                         <span className="font-ui text-[14.5px] leading-[1.4] text-fg-2 group-hover:text-fg">{p.t.title}</span>
-                      </a>
+                      </A>
                     </li>
                   ))}
                 </ol>

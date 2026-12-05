@@ -5,57 +5,12 @@ import type { Metadata } from "next";
 import { Card, EmptyRow, fmtAdminDate, input, PageHead, td, th, btn } from "@/components/admin/ui";
 import { requireStaff } from "@/lib/admin/auth";
 import { serviceClient } from "@/lib/supabase/clients";
+import { ACTION, GROUPS } from "@/lib/admin/audit-labels";
 
 export const metadata: Metadata = { title: "İşlem kayıtları" };
 export const dynamic = "force-dynamic";
 
 const SIZE = 50;
-const GROUPS = {
-  post: "Yazılar",
-  media: "Medya",
-  category: "Kategoriler",
-  tag: "Etiketler",
-  social: "Sosyal",
-  user: "Kullanıcılar",
-  subscription: "Abonelik",
-  account: "Hesaplar",
-  settings: "Ayarlar",
-  message: "Mesajlar",
-} as const;
-
-const ACTION: Record<string, string> = {
-  "post.save": "Yazıyı kaydetti",
-  "post.review": "Onaya gönderdi",
-  "post.publish": "Yayınladı",
-  "post.schedule": "Zamanladı",
-  "post.return": "Yazara geri gönderdi",
-  "post.archive": "Arşivledi",
-  "post.unpublish": "Yayından kaldırdı",
-  "post.delete": "Yazıyı sildi",
-  "post.restore": "Sürümü geri yükledi",
-  "post.auto_publish": "Zamanı gelince yayınlandı",
-  "media.upload": "Dosya yükledi",
-  "media.update": "Medya bilgisini düzenledi",
-  "category.create": "Kategori ekledi",
-  "category.update": "Kategoriyi düzenledi",
-  "category.delete": "Kategoriyi sildi",
-  "category.move_posts": "Kategorideki yazıları taşıdı",
-  "tag.create": "Etiket ekledi",
-  "tag.update": "Etiketi düzenledi",
-  "tag.delete": "Etiketi sildi",
-  "tag.merge": "Etiketleri birleştirdi",
-  "social.retry": "Paylaşımı yeniden kuyruğa aldı",
-  "social.skip": "Paylaşımı atladı",
-  "social.message": "Paylaşım metnini düzenledi",
-  "user.role": "Rol değiştirdi",
-  "user.invite": "Davet gönderdi",
-  "subscription.grant": "Ücretsiz erişim tanımladı",
-  "subscription.cancel": "Aboneliğini iptal etti",
-  "account.delete": "Hesabını sildi",
-  "settings.save": "Site ayarlarını kaydetti",
-  "message.delete": "Mesaj sildi",
-};
-
 type Row = { id: number; actor: string | null; action: string; entity: string; entity_id: string | null; meta: Record<string, unknown>; at: string };
 
 function entityLink(r: Row) {
@@ -117,7 +72,7 @@ export default async function AuditLog({ searchParams }: PageProps<"/yonetim/kay
       <form className="mb-4 flex flex-wrap items-center gap-2" role="search">
         {group && <input type="hidden" name="grup" value={group} />}
         {actor && <input type="hidden" name="kisi" value={actor} />}
-        <input name="kayit" defaultValue={target} placeholder="Kayıt kimliği (ör. yazı id)" aria-label="Kayıt kimliği" className={`${input} w-72`} />
+        <input name="kayit" type="search" maxLength={80} defaultValue={target} placeholder="Kayıt kimliği (ör. yazı id)" aria-label="Kayıt kimliği" className={`${input} w-72`} />
         <button className={btn.secondary}>Süz</button>
         {(actor || target) && (
           <Link href={qs({ kisi: null, kayit: null, once: null })} className="text-[13px] text-accent">

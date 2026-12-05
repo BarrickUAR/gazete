@@ -13,6 +13,7 @@ import { currentUser, ensureFreshSession, latestSubscription, roleOf, subscripti
 import { pageMeta } from "@/lib/seo";
 import { fmtDate, langFrom, staticAlternates } from "@/lib/site";
 import { hasSupabase } from "@/lib/supabase/clients";
+import { A } from "@/components/a";
 
 export const dynamic = "force-dynamic";
 
@@ -45,6 +46,7 @@ export default async function Account({ params, searchParams }: PageProps<"/[lan
   const active = subscriptionGrants(sub);
   const meta = user.user_metadata ?? {};
   const name = ((meta.display_name ?? meta.full_name ?? meta.name) as string | undefined) ?? user.email ?? "";
+  const avatar = typeof meta.avatar_url === "string" && meta.avatar_url.startsWith("https://") ? meta.avatar_url : null;
 
   const rows: [string, string][] = [];
   if (sub) {
@@ -67,10 +69,10 @@ export default async function Account({ params, searchParams }: PageProps<"/[lan
           </div>
           <div className="flex flex-wrap gap-2">
             {role !== "subscriber" && (
-              // eslint-disable-next-line @next/next/no-html-link-for-pages -- yönetim ayrı kök düzen: tam sayfa yükleme gerekir
-              <a href="/yonetim" className="bg-invert px-4 py-2.5 font-label text-[12px] font-semibold uppercase tracking-[0.1em] text-invert-fg hover:opacity-90">
+              // yönetim ayrı kök düzen: A bileşeni /yonetim için düz <a> (tam sayfa yükleme) kullanır
+              <A href="/yonetim" className="bg-invert px-4 py-2.5 font-label text-[12px] font-semibold uppercase tracking-[0.1em] text-invert-fg hover:opacity-90">
                 {lang === "tr" ? "Yönetim paneli" : lang === "en" ? "Editor panel" : "لوحة التحرير"}
-              </a>
+              </A>
             )}
             <LogoutButton lang={lang} />
           </div>
@@ -103,9 +105,9 @@ export default async function Account({ params, searchParams }: PageProps<"/[lan
             ) : (
               <div className="mt-4 border border-line-2 p-6">
                 <p className="text-[16px] text-fg-2">{d.account.none}</p>
-                <a href={href(lang, "subscribe")} className="mt-5 inline-block bg-invert px-5 py-3 font-label text-[13px] font-semibold uppercase tracking-[0.1em] text-invert-fg hover:opacity-90">
+                <A href={href(lang, "subscribe")} className="mt-5 inline-block bg-invert px-5 py-3 font-label text-[13px] font-semibold uppercase tracking-[0.1em] text-invert-fg hover:opacity-90">
                   {d.paywall.cta}
-                </a>
+                </A>
               </div>
             )}
             {sub && active && !sub.cancel_at_period_end && sub.status !== "canceled" && (
@@ -128,7 +130,7 @@ export default async function Account({ params, searchParams }: PageProps<"/[lan
           </aside>
         </section>
 
-        <AccountSettings lang={lang} name={name} providers={providers} isStaff={role !== "subscriber"} />
+        <AccountSettings lang={lang} name={name} avatar={avatar} providers={providers} isStaff={role !== "subscriber"} />
       </Container>
     </Shell>
   );

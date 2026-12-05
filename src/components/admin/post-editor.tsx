@@ -43,6 +43,41 @@ const toLocalInput = (iso: string | null) => {
 };
 const fromLocalInput = (v: string) => (v ? new Date(`${v}:00+03:00`).toISOString() : null);
 
+/** Gövdedeki düz metin uzunluğu (kabaca). */
+const textLen = (d: RichDoc | null | undefined): number => {
+  let n = 0;
+  const walk = (x: { text?: string; content?: unknown[] }) => {
+    if (x.text) n += x.text.trim().length;
+    for (const c of (x.content ?? []) as { text?: string; content?: unknown[] }[]) walk(c);
+  };
+  if (d) walk(d);
+  return n;
+};
+
+type Check = { ok: boolean; text: string; hard: boolean };
+/** Yayın kontrol listesi. "hard" maddeler yayın/zamanlama/onaya gönderimi durdurur; diğerleri yalnız uyarı. */
+function checklist(cur: EditorInit, schedule: string): Check[] {
+  const tr = cur.tx.tr;
+  const title = tr?.title.trim() ?? "";
+  const dek = tr?.dek.trim() ?? "";
+  const seoT = (tr?.seoTitle || title).trim();
+  const seoD = (tr?.seoDesc || dek).trim();
+  const when = fromLocalInput(schedule);
+  return [
+    { hard: true, ok: title.length >= 5, text: "Türkçe başlık (en az 5 karakter)" },
+    { hard: true, ok: dek.length >= 20, text: "Türkçe özet (en az 20 karakter; arama ve paylaşım önizlemesinde görünür)" },
+    { hard: true, ok: textLen(tr?.body) >= 80, text: "Gövde metni (en az birkaç cümle)" },
+    { hard: true, ok: !!cur.categoryId, text: "Kategori seçili" },
+    { hard: false, ok: !!cur.cover, text: "Kapak görseli (Google Discover ve sosyal paylaşım için)" },
+    { hard: false, ok: !cur.cover || !!cur.cover.alt?.trim(), text: "Kapak görselinde alternatif metin" },
+    { hard: false, ok: cur.tagIds.length > 0, text: "En az bir etiket" },
+    { hard: false, ok: seoT.length > 0 && seoT.length <= 70, text: `Arama başlığı 70 karakteri aşmasın (${seoT.length})` },
+    { hard: false, ok: seoD.length >= 50 && seoD.length <= 160, text: `Arama açıklaması 50–160 karakter (${seoD.length})` },
+    { hard: false, ok: !cur.isPremium || textLen(tr?.premium) > 0, text: "Kilitli yazıda abonelere özel bölüm dolu" },
+    { hard: false, ok: !when || new Date(when) > new Date(), text: "Zamanlama ileri bir tarih" },
+  ];
+}
+
 export function PostEditor({ init, refs, library, isEditor, revisions, justCreated = false }: { init: EditorInit; refs: Ref; library: MediaItem[]; isEditor: boolean; revisions: Rev[]; justCreated?: boolean }) {
   const router = useRouter();
   const [s, setS] = useState(init);
@@ -73,6 +108,22 @@ export function PostEditor({ init, refs, library, isEditor, revisions, justCreat
   const run = useCallback(
     async (intent: string, opts: { silent?: boolean } = {}) => {
       const cur = stateRef.current;
+      // Yayın öncesi zorunlu kontroller (sunucu da doğrular; burada hızlı geri bildirim).
+      if (!opts.silent && ["publish", "schedule", "review"].includes(intent)) {
+        const missing = checklist(cur, schedule).filter((c) => c.hard && !c.ok);
+        if (intent === "schedule") {
+          const when = fromLocalInput(schedule);
+          if (!when || new Date(when) <= new Date()) missing.push({ hard: true, ok: false, text: "Zamanlama için ileri bir tarih ve saat seçin" });
+        }
+        if (missing.length) {
+          setMsg({ ok: false, text: `Eksik: ${missing.map((m) => m.text.replace(/ \(.*\)$/, "")).join(" · ")}` });
+          return;
+        }
+      }
+      if (!opts.silent && intent === "save" && !cur.tx.tr?.title.trim() && !Object.values(cur.tx).some((t) => t?.title.trim())) {
+        setMsg({ ok: false, text: "Kaydetmek için en az bir dilde başlık yazın." });
+        return;
+      }
       const translations: Record<string, unknown> = {};
       for (const l of locales) {
         const t = cur.tx[l];
@@ -165,6 +216,8 @@ export function PostEditor({ init, refs, library, isEditor, revisions, justCreat
   const dir = localeMeta[tab].dir;
   const previewHref = s.id ? (tab === "tr" ? `/onizleme/${s.id}` : `/${tab}/preview/${s.id}`) : null;
   const live = s.status === "published" || s.status === "scheduled";
+  const checks = checklist(s, schedule);
+  const done = checks.filter((c) => c.ok).length;
 
   return (
     <div className="grid gap-6 xl:grid-cols-[1fr_320px]">
@@ -336,6 +389,30 @@ export function PostEditor({ init, refs, library, isEditor, revisions, justCreat
             </p>
           )}
         </div>
+
+        <details className="group rounded-lg border border-line bg-bg-2 p-4" open={checks.some((c) => c.hard && !c.ok)}>
+          <summary className="flex list-none items-center justify-between text-[14px] font-semibold">
+            Yayın kontrol listesi
+            <span className={`text-[12.5px] font-normal tnum ${done === checks.length ? "text-[#17663a]" : "text-muted"}`}>
+              {done}/{checks.length}
+            </span>
+          </summary>
+          <div className="mt-2 h-1 rounded-full bg-line">
+            <div className="h-1 rounded-full bg-accent/70" style={{ width: `${(done / checks.length) * 100}%` }} />
+          </div>
+          <ul className="mt-3 space-y-1.5 text-[13px]">
+            {checks.map((c) => (
+              <li key={c.text} className={`flex gap-2 ${c.ok ? "text-fg-3" : c.hard ? "text-[#a42828]" : "text-[#7a5200]"}`}>
+                <span aria-hidden className="w-3.5 shrink-0 text-center">{c.ok ? "✓" : c.hard ? "✕" : "!"}</span>
+                <span>
+                  {c.text}
+                  {!c.ok && c.hard && <span className="sr-only"> (zorunlu)</span>}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-[12px] text-muted">✕ zorunlu · ! önerilir</p>
+        </details>
 
         <div className="space-y-3 rounded-lg border border-line bg-bg-2 p-4">
           <label className="block">

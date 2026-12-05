@@ -8,6 +8,7 @@ import { getArchive, getCategories, searchPosts } from "@/lib/data";
 import { pageMeta } from "@/lib/seo";
 import { fmtNum, langFrom, staticAlternates } from "@/lib/site";
 import { ArchiveFrame, ArchiveNav } from "@/themes/archive";
+import { A } from "@/components/a";
 
 const PAGE = 20;
 const Q = z.object({
@@ -74,7 +75,7 @@ export default async function Archive({ params, searchParams }: PageProps<"/[lan
           {pages > 1 && ` · ${d.common.page} ${fmtNum(lang, q.page)}/${fmtNum(lang, pages)}`}
         </p>
         {filtered && (
-          <a href={href(lang, "archive")} className="font-label text-[12px] font-semibold uppercase tracking-[0.12em] text-accent hover:underline">{d.archive.clear}</a>
+          <A href={href(lang, "archive")} className="font-label text-[12px] font-semibold uppercase tracking-[0.12em] text-accent hover:underline">{d.archive.clear}</A>
         )}
       </div>
 

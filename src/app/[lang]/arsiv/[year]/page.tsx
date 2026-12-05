@@ -8,6 +8,7 @@ import { getArchive, listPosts } from "@/lib/data";
 import { pageMeta } from "@/lib/seo";
 import { fmtDate, fmtNum, langFrom, postHref, staticAlternates } from "@/lib/site";
 import { ArchiveFrame, ArchiveNav, mm, monthRange } from "@/themes/archive";
+import { A } from "@/components/a";
 
 export const revalidate = 3600;
 
@@ -51,7 +52,7 @@ export default async function Year({ params }: PageProps<"/[lang]/arsiv/[year]">
           <section key={b.month} aria-labelledby={`m-${b.month}`}>
             <div className="flex items-baseline justify-between border-b border-line-2 pb-3">
               <h2 id={`m-${b.month}`} className="font-display text-[34px] italic leading-none text-head">
-                <a href={href(lang, "archive", y, mm(b.month))} className="hover:text-accent">{d.archive.months[b.month - 1]}</a>
+                <A href={href(lang, "archive", y, mm(b.month))} className="hover:text-accent">{d.archive.months[b.month - 1]}</A>
               </h2>
               <Label>
                 {fmtNum(lang, b.count)} {d.archive.posts}
@@ -60,11 +61,11 @@ export default async function Year({ params }: PageProps<"/[lang]/arsiv/[year]">
             <ul>
               {lists[i].map((p) => (
                 <li key={p.id} className="border-b border-line">
-                  <a href={postHref(lang, p)} className="group grid grid-cols-[6rem_1fr] gap-4 py-3.5 sm:grid-cols-[7.5rem_7rem_1fr]">
+                  <A href={postHref(lang, p)} className="group grid grid-cols-[6rem_1fr] gap-4 py-3.5 sm:grid-cols-[7.5rem_7rem_1fr]">
                     <time dateTime={p.publishedAt} className="font-mono text-[11.5px] uppercase text-muted tnum">{fmtDate(lang, p.publishedAt, "short")}</time>
                     <span className="hidden font-label text-[11.5px] font-semibold uppercase tracking-[0.12em] text-muted sm:block">{d.type[p.type]}</span>
                     <span className="text-[15.5px] leading-snug text-fg-2 group-hover:text-fg group-hover:underline">{p.t.title}</span>
-                  </a>
+                  </A>
                 </li>
               ))}
             </ul>

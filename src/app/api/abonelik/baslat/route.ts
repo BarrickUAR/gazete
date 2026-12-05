@@ -6,6 +6,7 @@ import { currentUser, latestSubscription, subscriptionGrants } from "@/lib/acces
 import { activeProvider } from "@/lib/payments";
 import { serviceClient } from "@/lib/supabase/clients";
 import { SITE_URL } from "@/lib/site";
+import { validTc } from "@/lib/tc-kimlik";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +23,7 @@ const Body = z.object({
       .pipe(z.string().regex(/^\+?\d{10,14}$/)),
     city: z.string().trim().min(2).max(60),
     address: z.string().trim().min(5).max(250),
-    identityNumber: z.string().trim().regex(/^\d{11}$/).optional().or(z.literal("")),
+    identityNumber: z.string().trim().refine(validTc).optional().or(z.literal("")),
   }),
 });
 

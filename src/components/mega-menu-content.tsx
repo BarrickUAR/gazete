@@ -9,6 +9,7 @@ import type { LocalizedPost } from "@/lib/types";
 import { AccountPanel, HideForSubscribers } from "./account-menu";
 import { navItems } from "./nav";
 import { Cover } from "./ui";
+import { A } from "@/components/a";
 
 const label = "font-mono text-[11px] uppercase tracking-[0.14em] text-muted";
 const arrow = <span aria-hidden className="inline-block transition-transform duration-150 group-hover:translate-x-0.5 rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5">→</span>;
@@ -80,14 +81,14 @@ export async function MegaMenuContent({ lang, active }: { lang: Locale; alternat
           <ol>
             {sections.map((s, i) => (
               <li key={s.key}>
-                <a
+                <A
                   href={href(lang, s.key)}
                   aria-current={active === s.key ? "page" : undefined}
                   className="group flex items-baseline gap-4 border-b border-line py-2.5 transition-colors duration-150 hover:text-accent"
                 >
                   <span className="w-6 shrink-0 font-mono text-[11px] text-muted">{String(i + 1).padStart(2, "0")}</span>
                   <span className={`font-display text-[26px] leading-[1.15] lg:text-[28px] ${active === s.key ? "text-accent" : ""}`}>{s.label}</span>
-                </a>
+                </A>
               </li>
             ))}
           </ol>
@@ -107,16 +108,16 @@ export async function MegaMenuContent({ lang, active }: { lang: Locale; alternat
         <section aria-label={m.agenda} className="lg:col-span-6">
           <Head
             aside={
-              <a href={href(lang, "news")} className="group font-label text-[11.5px] font-semibold uppercase tracking-[0.1em] text-fg-2 hover:text-fg">
+              <A href={href(lang, "news")} className="group font-label text-[11.5px] font-semibold uppercase tracking-[0.1em] text-fg-2 hover:text-fg">
                 {m.all} {arrow}
-              </a>
+              </A>
             }
           >
             {m.agenda}
           </Head>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {lead && (
-              <a href={postHref(lang, lead)} className="group col-span-2 flex flex-col border border-line bg-bg-2 sm:row-span-2">
+              <A href={postHref(lang, lead)} className="group col-span-2 flex flex-col border border-line bg-bg-2 sm:row-span-2">
                 <div className="aspect-[16/10] overflow-hidden bg-bg-3">
                   <Cover media={lead.cover} className="h-full w-full" sizes="(min-width:1024px) 320px, 90vw" />
                 </div>
@@ -127,32 +128,32 @@ export async function MegaMenuContent({ lang, active }: { lang: Locale; alternat
                     {fmtDate(lang, lead.publishedAt, "short")} · {lead.readMin} {d.common.minRead}
                   </p>
                 </div>
-              </a>
+              </A>
             )}
             {column && (
-              <a href={postHref(lang, column)} className="group col-span-2 flex gap-3.5 border border-line bg-bg-2 p-4">
+              <A href={postHref(lang, column)} className="group col-span-2 flex gap-3.5 border border-line bg-bg-2 p-4">
                 <img src={column.author.avatar} alt="" width={48} height={48} loading="lazy" className="h-12 w-12 shrink-0 rounded-full object-cover grayscale" />
                 <div className="min-w-0">
                   <p className={label}>{m.latestColumn}</p>
                   <h3 className="mt-1.5 line-clamp-3 font-display text-[18px] leading-[1.2] text-head decoration-accent underline-offset-4 group-hover:underline">{column.t.title}</h3>
                 </div>
-              </a>
+              </A>
             )}
             {report && (
-              <a href={postHref(lang, report)} className="group flex flex-col border border-line bg-bg-3 p-4">
+              <A href={postHref(lang, report)} className="group flex flex-col border border-line bg-bg-3 p-4">
                 <p className={label}>{m.latestReport}</p>
                 <h3 className="mt-2 line-clamp-4 font-display text-[16px] leading-[1.2] text-head group-hover:underline">{report.t.title}</h3>
                 <span className="mt-auto pt-3 font-label text-[11px] font-semibold uppercase tracking-[0.1em] text-accent">
                   {d.typePlural.rapor} {arrow}
                 </span>
-              </a>
+              </A>
             )}
             {foreign && (
-              <a href={postHref(lang, foreign)} className="group flex flex-col bg-[#0f2440] p-4 text-white">
+              <A href={postHref(lang, foreign)} className="group flex flex-col bg-[#0f2440] p-4 text-white">
                 <p className="font-[family-name:var(--f-fsc),var(--f-plexar),sans-serif] text-[11px] font-semibold uppercase tracking-[0.14em] text-[#ff6b72]">{d.foreign.title}</p>
                 <h3 className="mt-2 line-clamp-4 font-[family-name:var(--f-lcd),var(--f-naskh),serif] text-[17px] leading-[1.2] group-hover:underline">{foreign.t.title}</h3>
                 <span className="mt-auto pt-3 font-[family-name:var(--f-ws),var(--f-plexar),sans-serif] text-[11.5px] text-white/60">{fmtDate(lang, foreign.publishedAt, "short")}</span>
-              </a>
+              </A>
             )}
             {topics.length > 0 && (
               <div className="col-span-2 border border-line p-4 sm:col-span-4">
@@ -160,9 +161,9 @@ export async function MegaMenuContent({ lang, active }: { lang: Locale; alternat
                 <ul className="mt-3 flex flex-wrap gap-1.5 font-ui text-[13px]">
                   {topics.map((t) => (
                     <li key={t.slug}>
-                      <a href={href(lang, "tag", t.slug)} className="block border border-line-2 px-2.5 py-1 text-fg-2 transition-colors duration-150 hover:border-invert hover:bg-invert hover:text-invert-fg">
+                      <A href={href(lang, "tag", t.slug)} className="block border border-line-2 px-2.5 py-1 text-fg-2 transition-colors duration-150 hover:border-invert hover:bg-invert hover:text-invert-fg">
                         {t.name}
-                      </a>
+                      </A>
                     </li>
                   ))}
                 </ul>
@@ -174,7 +175,7 @@ export async function MegaMenuContent({ lang, active }: { lang: Locale; alternat
         {/* Kimdir + Arşiv */}
         <div className="grid gap-3 sm:grid-cols-2 lg:col-span-3 lg:grid-cols-1 lg:content-start">
           {author && (
-            <a href={href(lang, "about")} className="group flex flex-col border border-line bg-bg-2">
+            <A href={href(lang, "about")} className="group flex flex-col border border-line bg-bg-2">
               <div className="aspect-[16/10] overflow-hidden bg-bg-3">
                 <img src={author.avatar} alt={author.name} loading="lazy" className="h-full w-full object-cover object-top grayscale" />
               </div>
@@ -186,22 +187,22 @@ export async function MegaMenuContent({ lang, active }: { lang: Locale; alternat
                   {d.nav.about} {arrow}
                 </span>
               </div>
-            </a>
+            </A>
           )}
           <div className="border border-line p-4">
             <p className={label}>{m.archive}</p>
             <ul className="mt-3 grid grid-cols-3 gap-1.5 font-mono text-[13px]">
               {years.map((y) => (
                 <li key={y}>
-                  <a href={href(lang, "archive", y)} className="block border border-line-2 py-1.5 text-center transition-colors duration-150 hover:border-invert hover:bg-invert hover:text-invert-fg">
+                  <A href={href(lang, "archive", y)} className="block border border-line-2 py-1.5 text-center transition-colors duration-150 hover:border-invert hover:bg-invert hover:text-invert-fg">
                     {y}
-                  </a>
+                  </A>
                 </li>
               ))}
             </ul>
-            <a href={href(lang, "archive")} className="group mt-3 inline-block font-label text-[11.5px] font-semibold uppercase tracking-[0.1em] text-fg-2 hover:text-fg">
+            <A href={href(lang, "archive")} className="group mt-3 inline-block font-label text-[11.5px] font-semibold uppercase tracking-[0.1em] text-fg-2 hover:text-fg">
               {m.archiveAll} {arrow}
-            </a>
+            </A>
           </div>
         </div>
       </div>
@@ -215,12 +216,12 @@ export async function MegaMenuContent({ lang, active }: { lang: Locale; alternat
               <p className="mt-3 font-display text-[30px] italic leading-[1.05] lg:text-[38px]">{m.ctaTitle}</p>
               <p className="mt-3 font-ui text-[14.5px] leading-[1.55] opacity-90">{m.ctaText}</p>
             </div>
-            <a
+            <A
               href={href(lang, "subscribe")}
               className="group shrink-0 self-start bg-bg px-5 py-3 font-label text-[12.5px] font-semibold uppercase tracking-[0.1em] text-fg transition-opacity duration-150 hover:opacity-90 sm:self-end"
             >
               {m.ctaBtn} {arrow}
-            </a>
+            </A>
           </div>
         </HideForSubscribers>
         <div className="border border-line p-6 lg:flex-1">
@@ -228,15 +229,15 @@ export async function MegaMenuContent({ lang, active }: { lang: Locale; alternat
           <ul className="mt-3 font-ui text-[15px]">
             {social.map((s) => (
               <li key={s.label}>
-                <a href={s.to} target="_blank" rel="noopener noreferrer me" className="group flex items-center justify-between border-b border-line py-2 hover:text-accent">
+                <A href={s.to} target="_blank" rel="noopener noreferrer me" className="group flex items-center justify-between border-b border-line py-2 hover:text-accent">
                   {s.label} <span aria-hidden>↗</span>
-                </a>
+                </A>
               </li>
             ))}
             <li>
-              <a href={`${lang === "tr" ? "" : `/${lang}`}/rss.xml`} className="group flex items-center justify-between border-b border-line py-2 hover:text-accent">
+              <A href={`${lang === "tr" ? "" : `/${lang}`}/rss.xml`} className="group flex items-center justify-between border-b border-line py-2 hover:text-accent">
                 {m.rss} <span aria-hidden>↗</span>
-              </a>
+              </A>
             </li>
           </ul>
         </div>

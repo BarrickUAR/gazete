@@ -2,6 +2,7 @@
 // bağlantılar yalnızca http(s), mailto ve site içi yollar ile sınırlıdır.
 import type { ReactNode } from "react";
 import type { RichDoc, RichNode } from "@/lib/types";
+import { A } from "@/components/a";
 
 function safeHref(v: unknown): string | null {
   if (typeof v !== "string") return null;
@@ -28,9 +29,9 @@ function marks(node: RichNode, key: string): ReactNode {
       if (h) {
         const ext = h.startsWith("http");
         out = (
-          <a href={h} {...(ext ? { target: "_blank", rel: "noopener noreferrer nofollow" } : {})}>
+          <A href={h} {...(ext ? { target: "_blank", rel: "noopener noreferrer nofollow" } : {})}>
             {out}
-          </a>
+          </A>
         );
       }
     }

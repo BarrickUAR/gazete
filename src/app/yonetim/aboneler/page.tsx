@@ -4,6 +4,7 @@ import { grantAccess } from "@/app/actions/admin";
 import { btn, Card, EmptyRow, Flash, fmtAdminDate, input, label, PageHead, td, th } from "@/components/admin/ui";
 import { can, requireStaff } from "@/lib/admin/auth";
 import { serviceClient } from "@/lib/supabase/clients";
+import { VForm } from "@/components/form-kit";
 
 export const metadata: Metadata = { title: "Aboneler" };
 export const dynamic = "force-dynamic";
@@ -112,18 +113,18 @@ export default async function Subscribers({ searchParams }: PageProps<"/yonetim/
         {can(role, "admin") && (
           <aside>
             <Card title="Ücretsiz erişim tanımla">
-              <form action={grantAccess} className="space-y-3">
+              <VForm action={grantAccess} className="space-y-3">
                 <p className="text-[13px] text-fg-3">Basın, akademisyen ya da kurum için ödeme almadan süreli erişim. Okurun önce sitede hesap açmış olması gerekir.</p>
                 <label className="block">
                   <span className={label}>Okurun e-postası</span>
-                  <input name="email" type="email" required className={input} />
+                  <input name="email" type="email" required maxLength={200} autoComplete="off" spellCheck={false} className={input} />
                 </label>
                 <label className="block">
                   <span className={label}>Süre (ay)</span>
                   <input name="months" type="number" min={1} max={36} defaultValue={3} required className={input} />
                 </label>
                 <button className={`${btn.primary} w-full`}>Erişim tanımla</button>
-              </form>
+              </VForm>
             </Card>
           </aside>
         )}

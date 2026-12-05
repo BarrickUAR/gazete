@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
 import type { Locale } from "@/i18n/config";
 import { getDict } from "@/i18n/dict";
-import { fmtDate, postHref } from "@/lib/site";
+import { fmtDate, fmtNum, postHref } from "@/lib/site";
 import type { LocalizedPost, Media } from "@/lib/types";
+import { A } from "@/components/a";
 
 export function Label({ children, accent = false, className = "" }: { children: ReactNode; accent?: boolean; className?: string }) {
   return <p className={`font-label text-[12px] font-semibold uppercase tracking-[0.14em] ${accent ? "text-accent" : "text-muted"} ${className}`}>{children}</p>;
@@ -23,9 +24,9 @@ export function SectionTitle({ kicker, title, aside, as = "h2" }: { kicker?: str
 
 export function MoreLink({ to, children }: { to: string; children: ReactNode }) {
   return (
-    <a href={to} className="font-label text-[12px] font-semibold uppercase tracking-[0.12em] text-muted transition-colors duration-150 hover:text-fg">
+    <A href={to} className="font-label text-[12px] font-semibold uppercase tracking-[0.12em] text-muted transition-colors duration-150 hover:text-fg">
       {children} <span aria-hidden className="inline-block rtl:-scale-x-100">→</span>
-    </a>
+    </A>
   );
 }
 
@@ -71,7 +72,44 @@ export function Meta({ lang, post, withRead = true }: { lang: Locale; post: Loca
           {post.readMin} {d.common.min}
         </>
       )}
+      <Counts lang={lang} post={post} />
     </p>
+  );
+}
+
+const COUNT_LABEL = {
+  tr: { likes: "beğeni", comments: "yorum" },
+  en: { likes: "likes", comments: "comments" },
+  ar: { likes: "إعجاب", comments: "تعليق" },
+} as const;
+
+/** Kartlarda küçük beğeni/yorum sayacı (yalnız sıfırdan büyükse). Değer önbellekli sayfayla gelir; canlı değer haber sayfasında. */
+export function Counts({ lang, post }: { lang: Locale; post: LocalizedPost }) {
+  const likes = post.likes ?? 0;
+  const comments = post.comments ?? 0;
+  if (!likes && !comments) return null;
+  const l = COUNT_LABEL[lang];
+  return (
+    <>
+      {likes > 0 && (
+        <span className="ms-2.5 inline-flex items-center gap-1 align-[-1px] normal-case" title={`${fmtNum(lang, likes)} ${l.likes}`}>
+          <svg viewBox="0 0 24 24" width="11" height="11" aria-hidden fill="currentColor">
+            <path d="M12 20.5s-7.5-4.6-9.3-9.5C1.4 7.3 3.7 4 7.1 4c2 0 3.6 1.1 4.9 2.9C13.3 5.1 14.9 4 16.9 4c3.4 0 5.7 3.3 4.4 7-1.8 4.9-9.3 9.5-9.3 9.5Z" />
+          </svg>
+          <span className="tnum">{fmtNum(lang, likes)}</span>
+          <span className="sr-only">{l.likes}</span>
+        </span>
+      )}
+      {comments > 0 && (
+        <span className="ms-2.5 inline-flex items-center gap-1 align-[-1px] normal-case" title={`${fmtNum(lang, comments)} ${l.comments}`}>
+          <svg viewBox="0 0 24 24" width="11" height="11" aria-hidden fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round">
+            <path d="M4 5h16v11H9l-5 4V5Z" />
+          </svg>
+          <span className="tnum">{fmtNum(lang, comments)}</span>
+          <span className="sr-only">{l.comments}</span>
+        </span>
+      )}
+    </>
   );
 }
 
@@ -87,16 +125,16 @@ export function PostRow({ lang, post, index }: { lang: Locale; post: LocalizedPo
             <TypeBadge lang={lang} post={post} /> <span className="mx-1.5 text-line-2">/</span> {post.category.name[lang]}
           </div>
           <h3 className="balance mt-2 font-display text-[22px] font-medium leading-[1.15] text-head sm:text-[26px]">
-            <a href={to} className="decoration-accent decoration-1 underline-offset-4 group-hover:underline">{post.t.title}</a>
+            <A href={to} className="decoration-accent decoration-1 underline-offset-4 group-hover:underline">{post.t.title}</A>
           </h3>
           {post.t.dek && <p className="pretty mt-2 line-clamp-2 max-w-[70ch] text-[15px] leading-[1.55] text-fg-3">{post.t.dek}</p>}
           <div className="mt-2.5">
             <Meta lang={lang} post={post} />
           </div>
         </div>
-        <a href={to} tabIndex={-1} aria-hidden className="row-span-1 self-start overflow-hidden sm:row-span-1">
+        <A href={to} tabIndex={-1} aria-hidden className="row-span-1 self-start overflow-hidden sm:row-span-1">
           <Cover media={post.cover} className="aspect-[4/3] w-full" />
-        </a>
+        </A>
       </article>
     </li>
   );
@@ -107,15 +145,15 @@ export function PostCard({ lang, post, ratio = "aspect-[16/10]", big = false, gr
   const to = postHref(lang, post);
   return (
     <article className="group">
-      <a href={to} tabIndex={-1} aria-hidden className="block overflow-hidden">
+      <A href={to} tabIndex={-1} aria-hidden className="block overflow-hidden">
         <Cover media={post.cover} className={`${ratio} w-full transition-[filter] duration-200 ${gray ? "grayscale-[35%] group-hover:grayscale-0" : ""}`} />
-      </a>
+      </A>
       <div className="mt-4">
         <Label>
           <TypeBadge lang={lang} post={post} /> · {post.category.name[lang]}
         </Label>
         <h3 className={`balance mt-2.5 font-display font-medium leading-[1.08] text-head ${big ? "text-[34px] tracking-[-0.015em] sm:text-[44px]" : "text-[23px]"}`}>
-          <a href={to} className="decoration-accent decoration-1 underline-offset-4 group-hover:underline">{post.t.title}</a>
+          <A href={to} className="decoration-accent decoration-1 underline-offset-4 group-hover:underline">{post.t.title}</A>
         </h3>
         {big && post.t.dek && <p className="pretty mt-4 max-w-[60ch] text-[16px] leading-[1.65] text-fg-3">{post.t.dek}</p>}
         <div className="mt-3">
@@ -138,7 +176,7 @@ export function Breadcrumbs({ items }: { items: { label: string; to?: string }[]
           <li key={n} className="flex items-center gap-2">
             {n > 0 && <span aria-hidden className="text-line-2">/</span>}
             {i.to ? (
-              <a href={i.to} className="transition-colors duration-150 hover:text-fg">{i.label}</a>
+              <A href={i.to} className="transition-colors duration-150 hover:text-fg">{i.label}</A>
             ) : (
               <span aria-current="page" className="text-fg-2">{i.label}</span>
             )}
@@ -155,18 +193,18 @@ export function Pagination({ lang, page, pages, link }: { lang: Locale; page: nu
   const nums = Array.from({ length: pages }, (_, i) => i + 1).filter((n) => n === 1 || n === pages || Math.abs(n - page) <= 2);
   return (
     <nav aria-label={d.page} className="mt-10 flex flex-wrap items-center justify-between gap-4 font-label text-[13px] font-semibold uppercase tracking-[0.1em]">
-      {page > 1 ? <a rel="prev" href={link(page - 1)} className="border border-line-2 px-4 py-2 hover:bg-invert hover:text-invert-fg">{d.prev}</a> : <span />}
+      {page > 1 ? <A rel="prev" href={link(page - 1)} className="border border-line-2 px-4 py-2 hover:bg-invert hover:text-invert-fg">{d.prev}</A> : <span />}
       <ol className="flex items-center gap-1">
         {nums.map((n, i) => (
           <li key={n} className="flex items-center gap-1">
             {i > 0 && nums[i - 1] !== n - 1 && <span className="px-1 text-muted">…</span>}
-            <a href={link(n)} aria-current={n === page ? "page" : undefined} className={`grid h-9 min-w-9 place-items-center px-2 tnum ${n === page ? "bg-invert text-invert-fg" : "text-muted hover:text-fg"}`}>
+            <A href={link(n)} aria-current={n === page ? "page" : undefined} className={`grid h-9 min-w-9 place-items-center px-2 tnum ${n === page ? "bg-invert text-invert-fg" : "text-muted hover:text-fg"}`}>
               {n}
-            </a>
+            </A>
           </li>
         ))}
       </ol>
-      {page < pages ? <a rel="next" href={link(page + 1)} className="border border-line-2 px-4 py-2 hover:bg-invert hover:text-invert-fg">{d.next}</a> : <span />}
+      {page < pages ? <A rel="next" href={link(page + 1)} className="border border-line-2 px-4 py-2 hover:bg-invert hover:text-invert-fg">{d.next}</A> : <span />}
     </nav>
   );
 }

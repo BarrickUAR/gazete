@@ -16,10 +16,11 @@ export type AdminPostRow = {
   review_note: string | null;
   created_by: string | null;
   category: { id: string; theme: string } | null;
+  author: { name: string } | null;
   post_translations: { locale: Locale; title: string; slug: string }[];
 };
 
-const ROW = "id,type,status,is_premium,publish_at,published_at,updated_at,review_note,created_by,category:categories(id,theme),post_translations(locale,title,slug)";
+const ROW = "id,type,status,is_premium,publish_at,published_at,updated_at,review_note,created_by,category:categories(id,theme),author:authors(name),post_translations(locale,title,slug)";
 
 /** Durum sayıları: tek sorguluk RPC (RLS uygulanır: yazar yalnız kendi yazılarını sayar); şema eskiyse 5 sayım sorgusu. */
 export async function statusCounts() {

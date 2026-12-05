@@ -7,18 +7,19 @@ import { headings, RichText } from "@/components/rich-text";
 import { Share } from "@/components/share";
 import { abs, fmtDate, postHref } from "@/lib/site";
 import type { LocalizedPost, RichDoc } from "@/lib/types";
+import { A } from "@/components/a";
 
 export function Byline({ lang, post, onDark = false }: { lang: Locale; post: LocalizedPost; onDark?: boolean }) {
   const d = getDict(lang);
   const sameDay = post.updatedAt.slice(0, 10) === post.publishedAt.slice(0, 10);
   return (
     <div className="flex items-center gap-3.5">
-      <a href={href(lang, "about")} className="shrink-0">
+      <A href={href(lang, "about")} className="shrink-0">
         <img src={post.author.avatar} alt="" width={44} height={44} className="h-11 w-11 rounded-full object-cover" />
-      </a>
+      </A>
       <div className="min-w-0 font-ui">
         <p className="text-[14.5px] font-semibold">
-          <a href={href(lang, "about")} rel="author" className="hover:underline">{post.author.name}</a>
+          <A href={href(lang, "about")} rel="author" className="hover:underline">{post.author.name}</A>
         </p>
         <p className={`text-[12.5px] ${onDark ? "text-white/60" : "text-muted"}`}>
           <time dateTime={post.publishedAt}>{fmtDate(lang, post.publishedAt, "full")}</time>
@@ -55,9 +56,9 @@ export function ArticleBody({ lang, post, dropcap = false, premium }: { lang: Lo
       {post.sourceUrl && (
         <aside className="mt-10 border-s-2 border-accent ps-5 font-ui text-[14px] leading-[1.6] text-fg-3">
           {d.common.firstPublished}:{" "}
-          <a href={post.sourceUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-head underline decoration-line-2 underline-offset-4 hover:decoration-fg">
+          <A href={post.sourceUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-head underline decoration-line-2 underline-offset-4 hover:decoration-fg">
             {d.common.readOriginal}
-          </a>
+          </A>
         </aside>
       )}
       <div className="mt-10 grid gap-8 border-t border-line pt-8 sm:grid-cols-2">
@@ -67,9 +68,9 @@ export function ArticleBody({ lang, post, dropcap = false, premium }: { lang: Lo
             <ul className="mt-3 flex flex-wrap gap-2 font-ui text-[13px]">
               {post.tags.map((t) => (
                 <li key={t.id}>
-                  <a href={href(lang, "tag", t.slug)} className="block bg-bg-3 px-3 py-1.5 text-fg-2 transition-colors duration-150 hover:bg-invert hover:text-invert-fg">
+                  <A href={href(lang, "tag", t.slug)} className="block bg-bg-3 px-3 py-1.5 text-fg-2 transition-colors duration-150 hover:bg-invert hover:text-invert-fg">
                     {t.name[lang]}
-                  </a>
+                  </A>
                 </li>
               ))}
             </ul>
@@ -91,7 +92,7 @@ export function Toc({ lang, post }: { lang: Locale; post: LocalizedPost }) {
         {hs.map((h, i) => (
           <li key={h.id} className="grid grid-cols-[1.75rem_1fr]">
             <span className="font-mono text-[11px] text-muted tnum">{String(i + 1).padStart(2, "0")}</span>
-            <a href={`#${h.id}`} className="text-fg-2 hover:text-fg hover:underline">{h.text}</a>
+            <A href={`#${h.id}`} className="text-fg-2 hover:text-fg hover:underline">{h.text}</A>
           </li>
         ))}
       </ol>
@@ -105,7 +106,7 @@ export function ReportTools({ lang, post }: { lang: Locale; post: LocalizedPost 
   return (
     <div className="no-print flex flex-wrap gap-2 font-label text-[12px] font-semibold uppercase tracking-[0.1em]">
       {post.reportPdf && (
-        <a href={`/api/rapor/${encodeURIComponent(post.id)}/pdf?lang=${lang}`} className="bg-invert px-4 py-2.5 text-invert-fg hover:opacity-90">{d.downloadPdf}</a>
+        <A href={`/api/rapor/${encodeURIComponent(post.id)}/pdf?lang=${lang}`} className="bg-invert px-4 py-2.5 text-invert-fg hover:opacity-90">{d.downloadPdf}</A>
       )}
       <PrintButton label={d.print} />
     </div>

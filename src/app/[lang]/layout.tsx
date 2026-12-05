@@ -14,6 +14,7 @@ import {
 import { isLocale, localeMeta, locales, type Locale } from "@/i18n/config";
 import { getDict } from "@/i18n/dict";
 import { SITE_URL } from "@/lib/site";
+import { THEME_SCRIPT } from "@/lib/theme";
 import "../globals.css";
 
 // T2 (genel site) fontları önceden yüklenir; T8 (Dış Haberler) ve Arapça yalnızca kullanıldığında indirilir.
@@ -44,6 +45,9 @@ export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Prom
     description: d.tagline,
     applicationName: d.siteName,
     authors: [{ name: "Çetiner Çetin" }],
+    // Haber sitesi: Google Discover/Haberler büyük görsel ve tam özet kullanabilsin.
+    robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 } },
+    formatDetection: { telephone: false, address: false, email: false },
     openGraph: { siteName: d.siteName, locale: localeMeta[lang].ogLocale, type: "website" },
     twitter: { card: "summary_large_image" },
     icons: { icon: "/icon.svg" },
@@ -51,14 +55,25 @@ export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Prom
   };
 }
 
-export const viewport: Viewport = { themeColor: "#0c0c0b", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: dark)", color: "#0c0c0b" },
+    { media: "(prefers-color-scheme: light)", color: "#fbfaf7" },
+  ],
+  width: "device-width",
+  initialScale: 1,
+};
 
 export default async function RootLayout({ children, params }: LayoutProps<"/[lang]">) {
   const { lang: raw } = await params;
   // Geçersiz dil öneki: düzen Türkçe çizilir, alt sayfa notFound() ile 404 döner.
   const lang: Locale = isLocale(raw) ? raw : "tr";
   return (
-    <html lang={lang} dir={localeMeta[lang].dir} className={fontVars}>
+    // data-theme ilk boyamadan önce THEME_SCRIPT ile atanır; sunucu HTML'inde yoktur (suppressHydrationWarning).
+    <html lang={lang} dir={localeMeta[lang].dir} className={fontVars} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body>{children}</body>
     </html>
   );

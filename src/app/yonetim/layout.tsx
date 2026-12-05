@@ -17,20 +17,22 @@ const naskh = Noto_Naskh_Arabic({ subsets: ["arabic"], weight: ["400", "600"], v
 
 export const metadata: Metadata = { title: { default: "Yönetim", template: "%s · Yönetim" }, robots: { index: false, follow: false } };
 
-export type NavItem = { href: string; label: string; min: Role };
+export type NavItem = { href: string; label: string; min: Role; group: "İçerik" | "Okurlar" | "Yönetim" };
 const ITEMS: NavItem[] = [
-  { href: "/yonetim", label: "Pano", min: "author" },
-  { href: "/yonetim/yazilar", label: "Yazılar", min: "author" },
-  { href: "/yonetim/yazilar/yeni", label: "Yeni yazı", min: "author" },
-  { href: "/yonetim/medya", label: "Medya", min: "author" },
-  { href: "/yonetim/kategoriler", label: "Kategoriler", min: "editor" },
-  { href: "/yonetim/sosyal", label: "Sosyal paylaşım", min: "editor" },
-  { href: "/yonetim/aboneler", label: "Aboneler", min: "editor" },
-  { href: "/yonetim/mesajlar", label: "Mesajlar", min: "editor" },
-  { href: "/yonetim/kullanicilar", label: "Kullanıcılar", min: "admin" },
-  { href: "/yonetim/ayarlar", label: "Ayarlar", min: "admin" },
-  { href: "/yonetim/kayitlar", label: "İşlem kayıtları", min: "editor" },
-  { href: "/yonetim/marka", label: "Marka kılavuzu", min: "author" },
+  { href: "/yonetim", label: "Pano", min: "author", group: "İçerik" },
+  { href: "/yonetim/yazilar", label: "Yazılar", min: "author", group: "İçerik" },
+  { href: "/yonetim/yazilar/yeni", label: "Yeni yazı", min: "author", group: "İçerik" },
+  { href: "/yonetim/medya", label: "Medya", min: "author", group: "İçerik" },
+  { href: "/yonetim/kategoriler", label: "Kategoriler", min: "editor", group: "İçerik" },
+  { href: "/yonetim/sosyal", label: "Sosyal paylaşım", min: "editor", group: "İçerik" },
+  { href: "/yonetim/uyeler", label: "Üyeler", min: "editor", group: "Okurlar" },
+  { href: "/yonetim/aboneler", label: "Aboneler", min: "editor", group: "Okurlar" },
+  { href: "/yonetim/mesajlar", label: "Mesajlar", min: "editor", group: "Okurlar" },
+  { href: "/yonetim/yorumlar", label: "Yorumlar", min: "editor", group: "Okurlar" },
+  { href: "/yonetim/kullanicilar", label: "Kullanıcılar", min: "admin", group: "Yönetim" },
+  { href: "/yonetim/ayarlar", label: "Ayarlar", min: "admin", group: "Yönetim" },
+  { href: "/yonetim/kayitlar", label: "İşlem kayıtları", min: "editor", group: "Yönetim" },
+  { href: "/yonetim/marka", label: "Marka kılavuzu", min: "author", group: "Yönetim" },
 ];
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {

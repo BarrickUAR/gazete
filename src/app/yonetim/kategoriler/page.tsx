@@ -5,6 +5,7 @@ import { ConfirmButton } from "@/components/admin/confirm-button";
 import { btn, Card, Flash, input, label, PageHead, td, th } from "@/components/admin/ui";
 import { requireStaff } from "@/lib/admin/auth";
 import { serviceClient } from "@/lib/supabase/clients";
+import { VForm } from "@/components/form-kit";
 
 export const metadata: Metadata = { title: "Kategoriler ve etiketler" };
 export const dynamic = "force-dynamic";
@@ -135,14 +136,14 @@ export default async function Taxonomy({ searchParams }: PageProps<"/yonetim/kat
                         <details className="group relative">
                           <summary className={`${btn.secondary} cursor-pointer list-none py-1.5`}>Düzenle</summary>
                           <div className="absolute end-0 z-10 mt-2 w-[min(760px,88vw)] space-y-4 rounded-lg border border-line bg-bg-2 p-4 shadow-sm">
-                            <form action={saveCategory} className="space-y-3">
+                            <VForm action={saveCategory} className="space-y-3">
                               <input type="hidden" name="id" value={c.id} />
                               <CategoryFields c={c} />
                               <button className={btn.primary}>Kaydet</button>
-                            </form>
+                            </VForm>
                             <div className="flex flex-wrap items-end gap-3 border-t border-line pt-4">
                               {n > 0 ? (
-                                <form action={moveCategoryPosts} className="flex flex-wrap items-end gap-2">
+                                <VForm action={moveCategoryPosts} className="flex flex-wrap items-end gap-2">
                                   <input type="hidden" name="from" value={c.id} />
                                   <label>
                                     <span className={label}>{n} yazıyı taşı →</span>
@@ -162,14 +163,14 @@ export default async function Taxonomy({ searchParams }: PageProps<"/yonetim/kat
                                   <ConfirmButton message={`${n} yazı taşınacak. Emin misiniz?`} className={btn.secondary}>
                                     Taşı
                                   </ConfirmButton>
-                                </form>
+                                </VForm>
                               ) : (
-                                <form action={deleteCategory}>
+                                <VForm action={deleteCategory} summary={false}>
                                   <input type="hidden" name="id" value={c.id} />
                                   <ConfirmButton message="Kategori kalıcı olarak silinecek. Emin misiniz?" className={btn.danger}>
                                     Kategoriyi sil
                                   </ConfirmButton>
-                                </form>
+                                </VForm>
                               )}
                               {n > 0 && <p className="text-[12.5px] text-muted">İçinde yazı olan kategori silinemez; önce yazıları taşıyın.</p>}
                             </div>
@@ -184,10 +185,10 @@ export default async function Taxonomy({ searchParams }: PageProps<"/yonetim/kat
           </div>
           <details className="mt-4 rounded-md border border-dashed border-line-2 p-3">
             <summary className="cursor-pointer text-[14px] font-medium text-accent">+ Yeni kategori</summary>
-            <form action={saveCategory} className="mt-4 space-y-3">
+            <VForm action={saveCategory} className="mt-4 space-y-3">
               <CategoryFields />
               <button className={btn.primary}>Kategori ekle</button>
-            </form>
+            </VForm>
           </details>
         </Card>
       </section>
@@ -197,16 +198,16 @@ export default async function Taxonomy({ searchParams }: PageProps<"/yonetim/kat
           title={`Etiketler (${allTags.length})`}
           aside={
             <form className="flex gap-2" role="search">
-              <input name="q" defaultValue={q} placeholder="Etiket ara" aria-label="Etiket ara" className={`${input} w-48 py-1.5`} />
+              <input name="q" type="search" maxLength={60} defaultValue={q} placeholder="Etiket ara" aria-label="Etiket ara" className={`${input} w-48 py-1.5`} />
             </form>
           }
         >
           <details className="mb-4 rounded-md border border-dashed border-line-2 p-3" open={allTags.length === 0}>
             <summary className="cursor-pointer text-[14px] font-medium text-accent">+ Yeni etiket</summary>
-            <form action={saveTag} className="mt-4 space-y-3">
+            <VForm action={saveTag} className="mt-4 space-y-3">
               <TagFields />
               <button className={btn.primary}>Etiket ekle</button>
-            </form>
+            </VForm>
           </details>
           <div className="-mx-4 overflow-x-auto">
             <table className="w-full text-[14px]">
@@ -235,13 +236,13 @@ export default async function Taxonomy({ searchParams }: PageProps<"/yonetim/kat
                         <details className="relative">
                           <summary className={`${btn.secondary} cursor-pointer list-none py-1.5`}>Düzenle</summary>
                           <div className="absolute end-0 z-10 mt-2 w-[min(720px,88vw)] space-y-4 rounded-lg border border-line bg-bg-2 p-4 shadow-sm">
-                            <form action={saveTag} className="space-y-3">
+                            <VForm action={saveTag} className="space-y-3">
                               <input type="hidden" name="id" value={t.id} />
                               <TagFields t={t} />
                               <button className={btn.primary}>Kaydet</button>
-                            </form>
+                            </VForm>
                             <div className="flex flex-wrap items-end gap-3 border-t border-line pt-4">
-                              <form action={mergeTags} className="flex flex-wrap items-end gap-2">
+                              <VForm action={mergeTags} className="flex flex-wrap items-end gap-2">
                                 <input type="hidden" name="from" value={t.id} />
                                 <label>
                                   <span className={label}>Şununla birleştir</span>
@@ -261,13 +262,13 @@ export default async function Taxonomy({ searchParams }: PageProps<"/yonetim/kat
                                 <ConfirmButton message={`“${t.name.tr ?? t.slug}” seçilen etikete katılacak ve silinecek. Emin misiniz?`} className={btn.secondary}>
                                   Birleştir
                                 </ConfirmButton>
-                              </form>
-                              <form action={deleteTag}>
+                              </VForm>
+                              <VForm action={deleteTag} summary={false}>
                                 <input type="hidden" name="id" value={t.id} />
                                 <ConfirmButton message={n ? `Etiket ${n} yazıdan kaldırılıp silinecek. Emin misiniz?` : "Etiket silinecek. Emin misiniz?"} className={btn.danger}>
                                   Sil
                                 </ConfirmButton>
-                              </form>
+                              </VForm>
                             </div>
                           </div>
                         </details>

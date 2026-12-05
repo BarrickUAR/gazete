@@ -17,7 +17,7 @@ export function pageMeta(lang: Locale, o: { title: string; description?: string;
     title: o.title,
     description: desc,
     alternates: alt,
-    robots: o.noindex ? { index: false, follow: true } : undefined,
+    robots: o.noindex ? { index: false, follow: true, googleBot: { index: false, follow: true } } : undefined,
     openGraph: { title: o.title, description: desc, url: alt.canonical, locale: localeMeta[lang].ogLocale, siteName: d.siteName, type: "website", images: [{ url: img, width: o.image ? undefined : 1200, height: o.image ? undefined : 630 }] },
     twitter: { card: "summary_large_image", title: o.title, description: desc, images: [img] },
   };
@@ -96,6 +96,13 @@ export function articleLd(lang: Locale, p: LocalizedPost, url: string, crumbs: {
     author: { "@type": "Person", "@id": `${SITE_URL}/#person`, name: p.author.name, url: abs(href(lang, "about")) },
     publisher: { "@id": `${SITE_URL}/#org` },
     isBasedOn: p.sourceUrl ?? undefined,
+    // Okur etkileşimi (önbellekteki sayaçlar; sayfa yenilendikçe güncellenir).
+    discussionUrl: `${url}#yorumlar`,
+    commentCount: p.comments ?? 0,
+    interactionStatistic: [
+      { "@type": "InteractionCounter", interactionType: "https://schema.org/LikeAction", userInteractionCount: p.likes ?? 0 },
+      { "@type": "InteractionCounter", interactionType: "https://schema.org/CommentAction", userInteractionCount: p.comments ?? 0 },
+    ],
   };
   if (p.isPremium) {
     article.isAccessibleForFree = false;

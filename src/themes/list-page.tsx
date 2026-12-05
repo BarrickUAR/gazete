@@ -8,6 +8,7 @@ import { Shell } from "@/components/shell";
 import { Breadcrumbs, Container, Empty, JsonLd, PostCard, PostRow } from "@/components/ui";
 import { abs, postHref, type Alternates } from "@/lib/site";
 import type { LocalizedPost } from "@/lib/types";
+import { A } from "@/components/a";
 
 export const LIST_LIMIT = 30;
 
@@ -82,9 +83,9 @@ export function ListPage({
             )}
             {posts.length >= LIST_LIMIT && (
               <div className="mt-10 text-center">
-                <a href={withQuery(href(lang, "archive"), archiveQuery ?? {})} className="inline-block border border-line-2 px-6 py-3 font-label text-[13px] font-semibold uppercase tracking-[0.1em] hover:bg-invert hover:text-invert-fg">
+                <A href={withQuery(href(lang, "archive"), archiveQuery ?? {})} className="inline-block border border-line-2 px-6 py-3 font-label text-[13px] font-semibold uppercase tracking-[0.1em] hover:bg-invert hover:text-invert-fg">
                   {d.archive.title} <span aria-hidden className="inline-block rtl:-scale-x-100">→</span>
-                </a>
+                </A>
               </div>
             )}
           </>

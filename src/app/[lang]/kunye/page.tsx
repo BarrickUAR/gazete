@@ -6,6 +6,7 @@ import { Breadcrumbs, Container, JsonLd } from "@/components/ui";
 import { getSettings } from "@/lib/data";
 import { orgLd, pageMeta } from "@/lib/seo";
 import { langFrom, staticAlternates } from "@/lib/site";
+import { A } from "@/components/a";
 
 export const revalidate = 3600;
 
@@ -29,7 +30,7 @@ export default async function Imprint({ params }: PageProps<"/[lang]/kunye">) {
             <div key={r.label} className="grid gap-1 border-b border-line py-5 sm:grid-cols-[16rem_1fr] sm:gap-6">
               <dt className="font-label text-[12px] font-semibold uppercase tracking-[0.12em] text-muted">{r.label}</dt>
               <dd className="text-[17px] text-fg">
-                {/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(r.value) ? <a href={`mailto:${r.value}`} className="underline decoration-line-2 underline-offset-4 hover:decoration-fg">{r.value}</a> : r.value}
+                {/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(r.value) ? <A href={`mailto:${r.value}`} className="underline decoration-line-2 underline-offset-4 hover:decoration-fg">{r.value}</A> : r.value}
               </dd>
             </div>
           ))}

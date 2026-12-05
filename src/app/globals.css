@@ -60,6 +60,68 @@
   color-scheme: light;
 }
 
+/* ── Açık/koyu varyantlar ─────────────────────────────────────
+   Tema <html data-theme> ile seçilir (THEME_SCRIPT: kayıtlı seçim, yoksa cihaz ayarı).
+   T2 varsayılan koyu → açık varyantı "gazete kâğıdı"; T8 varsayılan açık → koyu varyantı "gece laciverti". */
+:root[data-theme="light"] .t-default {
+  --bg: #fbfaf7;
+  --bg-2: #ffffff;
+  --bg-3: #f1eee8;
+  --fg: #161615;
+  --fg-2: #2c2b28;
+  --fg-3: #46443f;
+  --muted: #6b6862;
+  --line: rgb(20 20 18 / 0.1);
+  --line-2: rgb(20 20 18 / 0.2);
+  --accent: #c4262e;
+  --head: #0c0c0b;
+  --invert-bg: #0c0c0b;
+  --invert-fg: #f6f3ee;
+  color-scheme: light;
+}
+:root[data-theme="dark"] .t-foreign {
+  --bg: #0a1526;
+  --bg-2: #0f1d33;
+  --bg-3: #13243f;
+  --fg: #e8e3d9;
+  --fg-2: #d2ccc1;
+  --fg-3: #b7b1a6;
+  --muted: #8e96a4;
+  --line: rgb(255 255 255 / 0.1);
+  --line-2: rgb(255 255 255 / 0.2);
+  --accent: #e0474e;
+  --head: #f4f0e8;
+  --invert-bg: #f4f0e8;
+  --invert-fg: #0a1526;
+  color-scheme: dark;
+}
+/* Her temada açık kalan kâğıt yüzeyler (footer notu, ipucu kartı): yazı tipi üst temadan gelir. */
+.t-paper {
+  --bg: #fffdf8;
+  --bg-2: #ffffff;
+  --bg-3: #f1ece2;
+  --fg: #1b1d22;
+  --fg-2: #33363d;
+  --fg-3: #4a4d55;
+  --muted: #6b6f78;
+  --line: rgb(27 29 34 / 0.14);
+  --line-2: rgb(27 29 34 / 0.3);
+  --accent: #c4262e;
+  --accent-fg: #ffffff;
+  --head: #1b1d22;
+  --invert-bg: #1b1d22;
+  --invert-fg: #ffffff;
+  color-scheme: light;
+}
+
+/* Tema düğmesine basınca kısa renk geçişi (sayfa yüklenirken değil). */
+.theme-anim,
+.theme-anim *,
+.theme-anim *::before,
+.theme-anim *::after {
+  transition: background-color 220ms ease-out, border-color 220ms ease-out, color 220ms ease-out, fill 220ms ease-out !important;
+}
+
 /* Arapça: Latin fontlarda Arapça glif yok → Naskh (başlık/metin) + Plex Arabic (arayüz).
    Harf aralığı Arapçada harf bağlarını bozar; italik ve büyük harf Arapçada kullanılmaz. */
 [lang="ar"] .t-default,
@@ -124,6 +186,57 @@ body {
 
 img {
   display: block;
+}
+
+/* Tıklanabilir her şeyde el imleci (Tailwind 4 düğmelerde varsayılanı kaldırır); devre dışıysa "yasak" imleci.
+   @layer base: bileşendeki cursor-* sınıfları yine üstün gelir. */
+@layer base {
+  a[href],
+  button,
+  [role="button"],
+  [role="menuitem"],
+  [role="menuitemradio"],
+  [role="tab"],
+  [role="option"],
+  [role="switch"],
+  summary,
+  label[for],
+  label:has(> input[type="checkbox"], > input[type="radio"]),
+  select,
+  input[type="checkbox"],
+  input[type="radio"],
+  input[type="file"],
+  input[type="submit"],
+  input[type="button"],
+  input[type="reset"],
+  input[type="color"],
+  input[type="range"] {
+    cursor: pointer;
+  }
+  input[type="file"]::file-selector-button {
+    cursor: pointer;
+  }
+  button:disabled,
+  [aria-disabled="true"],
+  select:disabled,
+  input:disabled,
+  textarea:disabled,
+  fieldset:disabled * {
+    cursor: not-allowed;
+  }
+  [aria-busy="true"],
+  button[aria-busy="true"] {
+    cursor: progress;
+  }
+
+  /* Doğrulama: alan yalnız kullanıcı dokunduktan sonra (:user-invalid) kırmızı çerçeve alır; ilk açılışta değil. */
+  input:user-invalid,
+  textarea:user-invalid,
+  select:user-invalid,
+  [aria-invalid="true"] {
+    border-color: var(--accent) !important;
+    box-shadow: 0 0 0 1px var(--accent);
+  }
 }
 
 :focus-visible {

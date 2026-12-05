@@ -9,7 +9,10 @@ import { SITE_URL } from "@/lib/site";
 import { CONTENT_TAG, serviceClient } from "@/lib/supabase/clients";
 
 const Role = z.enum(["admin", "editor", "author", "subscriber"]);
-const back = (path: string, m: string, ok = true) => redirect(`${path}?${ok ? "ok" : "hata"}=${encodeURIComponent(m)}`);
+const back = (path: string, m: string, ok = true) => {
+  const clean = path.replace(/([?&])(ok|hata)=[^&]*/g, "$1").replace(/[?&]+$/, "").replace(/\?&+/, "?");
+  return redirect(`${clean}${clean.includes("?") ? "&" : "?"}${ok ? "ok" : "hata"}=${encodeURIComponent(m)}`);
+};
 
 async function guard(min: "editor" | "admin", path: string) {
   try {
@@ -29,8 +32,14 @@ async function applyRole(userId: string, role: z.infer<typeof Role>) {
   await db.from("profiles").update({ role }).eq("id", userId);
 }
 
+/** Formdan gelen dönüş yolu: yalnız /yonetim altı (açık yönlendirme yok). */
+const backTo = (fd: FormData, fallback: string) => {
+  const v = String(fd.get("back") ?? "");
+  return /^\/yonetim(?:\/[\w\-/]*)?(?:\?[\w=&%.+\-]*)?$/.test(v) ? v : fallback;
+};
+
 export async function setUserRole(fd: FormData) {
-  const P = "/yonetim/kullanicilar";
+  const P = backTo(fd, "/yonetim/kullanicilar");
   const { user } = await guard("admin", P);
   const p = z.object({ userId: z.string().uuid(), role: Role }).safeParse(Object.fromEntries(fd));
   if (!p.success) return back(P, "Geçersiz veri.", false);
@@ -63,7 +72,7 @@ export async function inviteUser(fd: FormData) {
 
 /** Ücretsiz erişim (basın, akademisyen, kurum): sağlayıcısız, süreli abonelik kaydı. */
 export async function grantAccess(fd: FormData) {
-  const P = "/yonetim/aboneler";
+  const P = backTo(fd, "/yonetim/aboneler");
   const { user } = await guard("admin", P);
   const p = z.object({ email: z.string().trim().toLowerCase().email(), months: z.coerce.number().int().min(1).max(36) }).safeParse(Object.fromEntries(fd));
   if (!p.success) return back(P, "E-posta ve süre (1–36 ay) girin.", false);
@@ -86,6 +95,58 @@ export async function deleteMessage(fd: FormData) {
   await serviceClient().from("contact_messages").delete().eq("id", id.data);
   await audit(user.id, "message.delete", "contact_messages", String(id.data));
   back(P, "Mesaj silindi.");
+}
+
+/* ───────── Üye yönetimi ───────── */
+const UserId = z.object({ userId: z.string().uuid() });
+
+/** Hesabı askıya al / aç: askıdaki kullanıcı giriş yapamaz, oturumu yenilenemez (Supabase ban). Yalnız yönetici. */
+export async function setUserBan(fd: FormData) {
+  const p = UserId.extend({ ban: z.enum(["1", "0"]) }).safeParse(Object.fromEntries(fd));
+  const P = p.success ? `/yonetim/uyeler/${p.data.userId}` : "/yonetim/uyeler";
+  const { user } = await guard("admin", P);
+  if (!p.success) return back(P, "Geçersiz istek.", false);
+  if (p.data.userId === user.id) return back(P, "Kendi hesabınızı askıya alamazsınız.", false);
+  const db = serviceClient();
+  const { data: target } = await db.from("profiles").select("role").eq("id", p.data.userId).maybeSingle();
+  if (!target) return back(P, "Üye bulunamadı.", false);
+  if (target.role === "admin") return back(P, "Yönetici hesabı askıya alınamaz; önce rolünü değiştirin.", false);
+  const { error } = await db.auth.admin.updateUserById(p.data.userId, { ban_duration: p.data.ban === "1" ? "876000h" : "none" });
+  if (error) return back(P, "İşlem yapılamadı: " + error.message, false);
+  await audit(user.id, p.data.ban === "1" ? "user.ban" : "user.unban", "profiles", p.data.userId);
+  back(P, p.data.ban === "1" ? "Hesap askıya alındı. Kullanıcı artık giriş yapamaz." : "Askı kaldırıldı.");
+}
+
+/** Okurun tüm görünür yorumlarını gizler (spam / taciz durumunda tek tık). */
+export async function hideUserComments(fd: FormData) {
+  const p = UserId.safeParse(Object.fromEntries(fd));
+  const P = p.success ? `/yonetim/uyeler/${p.data.userId}` : "/yonetim/uyeler";
+  const { user } = await guard("editor", P);
+  if (!p.success) return back(P, "Geçersiz istek.", false);
+  const { data, error } = await serviceClient().from("comments").update({ status: "hidden" }).eq("user_id", p.data.userId).eq("status", "visible").select("id");
+  if (error) return back(P, "Yorumlar gizlenemedi.", false);
+  await audit(user.id, "comment.hide_all", "profiles", p.data.userId, { count: data?.length ?? 0 });
+  back(P, `${data?.length ?? 0} yorum gizlendi.`);
+}
+
+/* ───────── Yorum moderasyonu ───────── */
+const Moderate = z.object({ id: z.coerce.number().int().positive(), op: z.enum(["hide", "show", "delete"]), durum: z.enum(["visible", "hidden", "all"]).optional() });
+export async function moderateComment(fd: FormData) {
+  const base = "/yonetim/yorumlar";
+  const p = Moderate.safeParse({ id: fd.get("id"), op: fd.get("op"), durum: fd.get("durum") || undefined });
+  const P = backTo(fd, "") || (p.success && p.data.durum ? `${base}?durum=${p.data.durum}` : base);
+  const { user } = await guard("editor", base);
+  if (!p.success) return back(P, "Geçersiz istek.", false);
+  const db = serviceClient();
+  const { data: c } = await db.from("comments").select("id,post_id,status").eq("id", p.data.id).maybeSingle();
+  if (!c) return back(P, "Yorum bulunamadı.", false);
+  const { error } =
+    p.data.op === "delete"
+      ? await db.from("comments").delete().eq("id", p.data.id)
+      : await db.from("comments").update({ status: p.data.op === "hide" ? "hidden" : "visible" }).eq("id", p.data.id);
+  if (error) return back(P, "İşlem yapılamadı.", false);
+  await audit(user.id, `comment.${p.data.op}`, "comments", String(p.data.id), { post_id: c.post_id });
+  back(P, p.data.op === "delete" ? "Yorum silindi." : p.data.op === "hide" ? "Yorum gizlendi." : "Yorum yeniden yayında.");
 }
 
 /* ───────── Ayarlar ───────── */

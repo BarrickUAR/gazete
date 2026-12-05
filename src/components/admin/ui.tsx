@@ -82,3 +82,37 @@ export function Flash({ sp }: { sp: Record<string, string | string[] | undefined
 
 export const th = "px-4 py-2.5 text-start text-[12px] font-medium uppercase tracking-[0.06em] text-muted";
 export const td = "px-4 py-2.5 align-top";
+
+/** Kişi avatarı: fotoğraf yoksa baş harfler. */
+export function PersonAvatar({ name, src, size = 32 }: { name: string; src?: string | null; size?: number }) {
+  const ini = name
+    .replace(/[^\p{L}\p{N}\s]/gu, " ")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((p, i, a) => (i === 0 || i === a.length - 1 ? p[0] : ""))
+    .join("")
+    .slice(0, 2)
+    .toLocaleUpperCase("tr-TR");
+  if (src && src.startsWith("https://"))
+    return <img src={src} alt="" width={size} height={size} loading="lazy" style={{ width: size, height: size }} className="shrink-0 rounded-full object-cover" />;
+  return (
+    <span aria-hidden style={{ width: size, height: size, fontSize: Math.round(size * 0.38) }} className="grid shrink-0 place-items-center rounded-full bg-bg-3 font-semibold text-fg-3">
+      {ini || "?"}
+    </span>
+  );
+}
+
+export const SUB_LABEL: Record<string, string> = { trialing: "Denemede", active: "Aktif", past_due: "Ödeme gecikti", canceled: "İptal edildi", expired: "Süresi doldu", pending: "Başlatılmadı" };
+export const SUB_TONE: Record<string, string> = {
+  trialing: "bg-[#e6efff] text-[#1f4fa0]",
+  active: "bg-[#e3f5ea] text-[#17663a]",
+  past_due: "bg-[#fff4d6] text-[#7a5200]",
+  canceled: "bg-bg-3 text-fg-3",
+  expired: "bg-bg-3 text-muted",
+  pending: "bg-bg-3 text-muted",
+};
+export function SubBadge({ status }: { status: string | null | undefined }) {
+  if (!status) return <span className="text-[12.5px] text-muted">—</span>;
+  return <span className={`inline-block rounded px-1.5 py-0.5 text-[12px] font-medium ${SUB_TONE[status] ?? "bg-bg-3 text-fg-3"}`}>{SUB_LABEL[status] ?? status}</span>;
+}

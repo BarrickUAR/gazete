@@ -14,6 +14,24 @@ export const BASE = `id,type,status,is_premium,published_at,publish_at,updated_a
 const TX_LIST = "locale,slug,title,dek,kicker,place,seo_title,seo_desc";
 export const TX_FULL = "locale,slug,title,dek,kicker,place,body,seo_title,seo_desc";
 
+// Beğeni/yorum sayaçları (post_stats). Şema henüz uygulanmamışsa ilişki yok hatası gelir: o zaman sayaçsız
+// sorguya düşülür ve süreç boyunca bir daha denenmez (site, şema güncellemesinden önce de çalışsın).
+let STATS = true;
+const statsSel = () => (STATS ? ",stats:post_stats(likes,comments)" : "");
+async function withStats<T>(run: () => Promise<T>): Promise<T> {
+  try {
+    return await run();
+  } catch (e: any) {
+    const msg = `${e?.message ?? ""} ${e?.details ?? ""} ${e?.hint ?? ""}`;
+    // Eşzamanlı istekler aynı anda düşebilir: bayrak başkası tarafından kapatılmış olsa da yeniden dene.
+    if (/post_stats/.test(msg)) {
+      STATS = false;
+      return run();
+    }
+    throw e;
+  }
+}
+
 const searchConfig: Record<Locale, string> = { tr: "turkish", en: "english", ar: "simple" };
 
 export function mapCategory(r: any): Category {
@@ -56,6 +74,8 @@ export function mapPost(r: any): Post {
     readMin: r.read_min,
     sourceUrl: r.source_url,
     reportPdf: r.report_pdf,
+    likes: r.stats?.likes ?? 0,
+    comments: r.stats?.comments ?? 0,
     translations,
   };
 }
@@ -66,13 +86,13 @@ function visibleFilter<T extends { in: any }>(q: T): T {
 }
 
 export const dbRepo: Repo = {
-  async list(lang, q: ListQuery) {
+  list: (lang, q: ListQuery) => withStats(async () => {
     const db = anonClient();
     const catSel = q.theme ? `category:categories!inner(${CAT})` : `category:categories(${CAT})`;
     const tagSel = q.tagId ? ",tagf:post_tags!inner(tag_id)" : "";
     let query: any = db
       .from("posts")
-      .select(`${BASE},${catSel},post_translations!inner(${TX_LIST})${tagSel}`)
+      .select(`${BASE}${statsSel()},${catSel},post_translations!inner(${TX_LIST})${tagSel}`)
       .eq("post_translations.locale", lang);
     query = visibleFilter(query);
     if (q.type) query = Array.isArray(q.type) ? query.in("type", q.type) : query.eq("type", q.type);
@@ -86,21 +106,21 @@ export const dbRepo: Repo = {
     const { data, error } = await query.order("published_at", { ascending: false }).limit(q.limit ?? 20);
     if (error) throw error;
     return (data ?? []).map(mapPost);
-  },
+  }),
 
-  async bySlug(lang, slug) {
+  bySlug: (lang, slug) => withStats(async () => {
     // Tek tur: slug eşleşmesi gömülü süzgeçle (slugf!inner) yapılır, tüm dillerin çevirileri aynı yanıtta gelir.
     const db = anonClient();
     let query: any = db
       .from("posts")
-      .select(`${BASE},category:categories(${CAT}),post_translations(${TX_FULL}),slugf:post_translations!inner(locale,slug)`)
+      .select(`${BASE}${statsSel()},category:categories(${CAT}),post_translations(${TX_FULL}),slugf:post_translations!inner(locale,slug)`)
       .eq("slugf.locale", lang)
       .eq("slugf.slug", slug);
     query = visibleFilter(query);
     const { data, error } = await query.limit(1).maybeSingle();
     if (error) throw error;
     return data ? mapPost(data) : null;
-  },
+  }),
 
   async byId(id) {
     const db = anonClient();
@@ -129,13 +149,13 @@ export const dbRepo: Repo = {
     return ((data ?? []) as any[]).map((r) => ({ year: r.year, month: r.month, count: Number(r.count) }));
   },
 
-  async search(lang, q) {
+  search: (lang, q) => withStats(async () => {
     const db = anonClient();
     const size = q.pageSize ?? 20;
     const page = Math.max(1, q.page ?? 1);
     let query: any = db
       .from("posts")
-      .select(`${BASE},category:categories(${CAT}),post_translations!inner(${TX_LIST})`, { count: "exact" })
+      .select(`${BASE}${statsSel()},category:categories(${CAT}),post_translations!inner(${TX_LIST})`, { count: "exact" })
       .eq("post_translations.locale", lang);
     query = visibleFilter(query);
     if (q.q.trim()) query = query.textSearch("post_translations.search", q.q.trim(), { type: "websearch", config: searchConfig[lang] });
@@ -144,7 +164,7 @@ export const dbRepo: Repo = {
     const { data, error, count } = await query.order("published_at", { ascending: false }).range((page - 1) * size, page * size - 1);
     if (error) throw error;
     return { items: (data ?? []).map(mapPost), total: count ?? 0 };
-  },
+  }),
 
   async settings() {
     const { data, error } = await anonClient().from("site_settings").select("key,value");

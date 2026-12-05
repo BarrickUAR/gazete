@@ -3,6 +3,7 @@ import { saveSettings } from "@/app/actions/admin";
 import { btn, Card, Flash, input, label, PageHead } from "@/components/admin/ui";
 import { requireStaff } from "@/lib/admin/auth";
 import { getSettings } from "@/lib/data";
+import { VForm } from "@/components/form-kit";
 
 export const metadata: Metadata = { title: "Ayarlar" };
 export const dynamic = "force-dynamic";
@@ -16,12 +17,12 @@ const LOCS = [
 function Section({ id, title, sub, children }: { id: string; title: string; sub: string; children: React.ReactNode }) {
   return (
     <Card title={title}>
-      <form action={saveSettings} className="space-y-4" id={id}>
+      <VForm action={saveSettings} className="space-y-4" id={id}>
         <input type="hidden" name="section" value={id} />
         <p className="text-[13px] text-fg-3">{sub}</p>
         {children}
         <button className={btn.primary}>Kaydet</button>
-      </form>
+      </VForm>
     </Card>
   );
 }
@@ -77,7 +78,7 @@ export default async function Settings({ searchParams }: PageProps<"/yonetim/aya
             {(["x", "instagram", "youtube"] as const).map((k) => (
               <label key={k}>
                 <span className={label}>{k === "x" ? "X" : k === "instagram" ? "Instagram" : "YouTube"}</span>
-                <input name={k} type="url" defaultValue={s.social[k] ?? ""} placeholder="https://" className={input} />
+                <input name={k} type="url" maxLength={300} defaultValue={s.social[k] ?? ""} placeholder="https://" className={input} />
               </label>
             ))}
           </div>

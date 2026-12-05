@@ -69,6 +69,8 @@ export type Post = {
   readMin: number;
   sourceUrl?: string | null; // ilk yayımlandığı yer (ör. Habertürk)
   reportPdf?: string | null;
+  likes?: number; // post_stats sayaçları (önbellekli; canlı değer haber sayfasında ayrıca okunur)
+  comments?: number;
   translations: Partial<Record<Locale, Translation>>;
 };
 

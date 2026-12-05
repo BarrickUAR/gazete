@@ -5,6 +5,7 @@ import { updateSocialPost } from "@/app/actions/social";
 import { btn, Card, EmptyRow, Flash, fmtAdminDate, input, PageHead, td, th } from "@/components/admin/ui";
 import { requireStaff } from "@/lib/admin/auth";
 import { serviceClient } from "@/lib/supabase/clients";
+import { VForm } from "@/components/form-kit";
 
 export const metadata: Metadata = { title: "Sosyal paylaşım" };
 export const dynamic = "force-dynamic";
@@ -158,7 +159,7 @@ export default async function Social({ searchParams }: PageProps<"/yonetim/sosya
                       <details className="relative">
                         <summary className={`${btn.secondary} cursor-pointer list-none py-1.5`}>İşlem</summary>
                         <div className="absolute end-0 z-10 mt-2 w-[min(420px,88vw)] space-y-3 rounded-lg border border-line bg-bg-2 p-4 shadow-sm">
-                          <form action={updateSocialPost} className="space-y-2">
+                          <VForm action={updateSocialPost} className="space-y-2">
                             <input type="hidden" name="id" value={r.id} />
                             <input type="hidden" name="intent" value="message" />
                             <input type="hidden" name="back" value={here} />
@@ -167,23 +168,23 @@ export default async function Social({ searchParams }: PageProps<"/yonetim/sosya
                               <textarea name="message" defaultValue={r.message} rows={4} maxLength={r.network === "x" ? 280 : 2000} className={input} />
                             </label>
                             <button className={btn.secondary}>Metni kaydet</button>
-                          </form>
+                          </VForm>
                           <div className="flex gap-2 border-t border-line pt-3">
                             {(r.status === "failed" || r.status === "skipped") && (
-                              <form action={updateSocialPost}>
+                              <VForm action={updateSocialPost} summary={false}>
                                 <input type="hidden" name="id" value={r.id} />
                                 <input type="hidden" name="intent" value="retry" />
                                 <input type="hidden" name="back" value={here} />
                                 <button className={btn.primary}>Yeniden dene</button>
-                              </form>
+                              </VForm>
                             )}
                             {r.status !== "skipped" && (
-                              <form action={updateSocialPost}>
+                              <VForm action={updateSocialPost} summary={false}>
                                 <input type="hidden" name="id" value={r.id} />
                                 <input type="hidden" name="intent" value="skip" />
                                 <input type="hidden" name="back" value={here} />
                                 <button className={btn.secondary}>Paylaşma</button>
-                              </form>
+                              </VForm>
                             )}
                           </div>
                         </div>

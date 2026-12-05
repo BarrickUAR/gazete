@@ -4,6 +4,7 @@ import { deleteMessage } from "@/app/actions/admin";
 import { btn, Card, Flash, fmtAdminDate, PageHead } from "@/components/admin/ui";
 import { requireStaff } from "@/lib/admin/auth";
 import { serviceClient } from "@/lib/supabase/clients";
+import { VForm } from "@/components/form-kit";
 
 export const metadata: Metadata = { title: "Mesajlar" };
 export const dynamic = "force-dynamic";
@@ -51,10 +52,10 @@ export default async function Messages({ searchParams }: PageProps<"/yonetim/mes
                   </div>
                   <div className="flex gap-2">
                     <a href={`mailto:${m.email}?subject=${encodeURIComponent("Mesajınız hakkında")}`} className={`${btn.secondary} py-1.5`}>Yanıtla</a>
-                    <form action={deleteMessage}>
+                    <VForm action={deleteMessage} confirm="Mesaj kalıcı olarak silinsin mi?" summary={false}>
                       <input type="hidden" name="id" value={m.id} />
                       <button className={`${btn.danger} py-1.5`}>Sil</button>
-                    </form>
+                    </VForm>
                   </div>
                 </div>
                 <p className="mt-3 whitespace-pre-wrap text-[14.5px] leading-[1.6] text-fg-2">{m.message}</p>

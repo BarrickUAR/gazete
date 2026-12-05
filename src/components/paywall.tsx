@@ -7,6 +7,7 @@ import { getDict } from "@/i18n/dict";
 import { href, withQuery } from "@/i18n/routes";
 import type { RichDoc } from "@/lib/types";
 import { RichText } from "./rich-text";
+import { A } from "@/components/a";
 
 type State = { s: "loading" } | { s: "open"; body: RichDoc } | { s: "locked" };
 
@@ -44,12 +45,12 @@ export function Paywall({ postId, lang, path }: { postId: string; lang: Locale; 
             <h2 className="balance mt-3 font-display text-[28px] font-medium leading-[1.15] text-head sm:text-[34px]">{d.paywall.title}</h2>
             <p className="mt-3 font-ui text-[15.5px] leading-[1.6] text-fg-3">{d.paywall.text}</p>
             <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
-              <a href={withQuery(href(lang, "subscribe"), { next: path })} className="bg-invert px-5 py-3 font-label text-[13px] font-semibold uppercase tracking-[0.1em] text-invert-fg transition-opacity duration-150 hover:opacity-90">
+              <A href={withQuery(href(lang, "subscribe"), { next: path })} className="bg-invert px-5 py-3 font-label text-[13px] font-semibold uppercase tracking-[0.1em] text-invert-fg transition-opacity duration-150 hover:opacity-90">
                 {d.paywall.cta}
-              </a>
-              <a href={withQuery(href(lang, "login"), { next: path })} className="font-ui text-[14px] text-fg-2 underline decoration-line-2 underline-offset-4 hover:decoration-fg">
+              </A>
+              <A href={withQuery(href(lang, "login"), { next: path })} className="font-ui text-[14px] text-fg-2 underline decoration-line-2 underline-offset-4 hover:decoration-fg">
                 {d.paywall.login}
-              </a>
+              </A>
             </div>
           </>
         )}

@@ -2,6 +2,8 @@
 // Hesabım → Hesap ayarları: görünen ad, şifre değiştirme, giriş yöntemleri, tüm cihazlardan çıkış, hesabı silme.
 import { useState } from "react";
 import { deleteAccount, updateDisplayName } from "@/app/actions/account";
+import { AvatarField } from "./avatar-field";
+import { FieldError, useValidator } from "./form-kit";
 import type { Locale } from "@/i18n/config";
 import { getAuthDict } from "@/i18n/auth-dict";
 import { href } from "@/i18n/routes";
@@ -34,7 +36,7 @@ function Row({ title, hint, children }: { title: string; hint?: string; children
   );
 }
 
-export function AccountSettings({ lang, name, providers, isStaff }: { lang: Locale; name: string; providers: string[]; isStaff: boolean }) {
+export function AccountSettings({ lang, name, avatar, providers, isStaff }: { lang: Locale; name: string; avatar: string | null; providers: string[]; isStaff: boolean }) {
   const a = getAuthDict(lang);
   const hasPassword = providers.includes("email");
 
@@ -43,28 +45,38 @@ export function AccountSettings({ lang, name, providers, isStaff }: { lang: Loca
   const [delMsg, setDelMsg] = useState<Msg>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [confirm, setConfirm] = useState("");
+  const [p1, setP1] = useState("");
+  const vName = useValidator(lang);
+  const vPw = useValidator(lang);
+  const weak = (x: string) => x.length < 8 || !/\p{L}/u.test(x) || !/\d/.test(x);
 
   return (
     <section id="ayarlar" className="mt-16 scroll-mt-24">
       <p className="font-mono text-[11.5px] uppercase tracking-[0.14em] text-accent">■ {a.settings}</p>
       <div className="mt-4 border-t-2 border-fg">
         <Row title={a.profile}>
+          <AvatarField lang={lang} name={name} initial={avatar} />
           <form
-            className="flex max-w-xl flex-wrap items-end gap-3"
-            onSubmit={async (e) => {
+            {...vName.form}
+            className="flex max-w-xl flex-wrap items-start gap-3"
+            onSubmit={vName.guard(async (e) => {
               e.preventDefault();
+              if (busy) return;
               setBusy("name");
               const r = await updateDisplayName(String(new FormData(e.currentTarget).get("name")));
               setBusy(null);
               setNameMsg(r.ok ? { ok: true, text: a.saved } : { ok: false, text: a.errGeneric });
-            }}
+            })}
           >
-            <label className="min-w-0 flex-1">
-              <span className={lbl}>{a.displayName}</span>
-              <input name="name" defaultValue={name} required minLength={2} maxLength={120} autoComplete="name" className={field} />
-            </label>
-            <button className={solid} disabled={busy === "name"}>
-              {a.save}
+            <div className="min-w-0 flex-1">
+              <label>
+                <span className={lbl}>{a.displayName}</span>
+                <input name="name" defaultValue={name} required minLength={2} maxLength={120} autoComplete="name" className={field} {...vName.a11y("name")} />
+              </label>
+              <FieldError v={vName} name="name" />
+            </div>
+            <button className={`${solid} mt-[26px]`} disabled={busy === "name"} aria-busy={busy === "name" || undefined}>
+              {busy === "name" ? "…" : a.save}
             </button>
             <div className="w-full">
               <Note msg={nameMsg} />
@@ -91,9 +103,11 @@ export function AccountSettings({ lang, name, providers, isStaff }: { lang: Loca
         {hasPassword && (
           <Row title={a.changePw} hint={a.pwRule}>
             <form
+              {...vPw.form}
               className="grid max-w-xl gap-3 sm:grid-cols-2"
-              onSubmit={async (e) => {
+              onSubmit={vPw.guard(async (e) => {
                 e.preventDefault();
+                if (busy) return;
                 const f = new FormData(e.currentTarget);
                 const p1 = String(f.get("p1"));
                 if (p1.length < 8 || !/\p{L}/u.test(p1) || !/\d/.test(p1)) return setPwMsg({ ok: false, text: a.errWeak });
@@ -103,20 +117,50 @@ export function AccountSettings({ lang, name, providers, isStaff }: { lang: Loca
                 setBusy(null);
                 if (error) return setPwMsg({ ok: false, text: error.status === 429 ? a.errRate : error.code === "reauthentication_needed" ? a.errLink : a.errGeneric });
                 (e.target as HTMLFormElement).reset();
+                setP1("");
+                vPw.clear();
                 setPwMsg({ ok: true, text: a.pwSaved });
-              }}
+              })}
             >
-              <label>
-                <span className={lbl}>{a.newPw}</span>
-                <input name="p1" type="password" required minLength={8} maxLength={128} autoComplete="new-password" className={field} />
-              </label>
-              <label>
-                <span className={lbl}>{a.newPw2}</span>
-                <input name="p2" type="password" required minLength={8} maxLength={128} autoComplete="new-password" className={field} />
-              </label>
+              <div>
+                <label>
+                  <span className={lbl}>{a.newPw}</span>
+                  <input
+                    name="p1"
+                    type="password"
+                    required
+                    minLength={8}
+                    maxLength={128}
+                    autoComplete="new-password"
+                    onChange={(e) => {
+                      setP1(e.target.value);
+                      e.target.setCustomValidity(e.target.value && weak(e.target.value) ? a.errWeak : "");
+                    }}
+                    className={field}
+                    {...vPw.a11y("p1")}
+                  />
+                </label>
+                <FieldError v={vPw} name="p1" />
+              </div>
+              <div>
+                <label>
+                  <span className={lbl}>{a.newPw2}</span>
+                  <input
+                    name="p2"
+                    type="password"
+                    required
+                    maxLength={128}
+                    autoComplete="new-password"
+                    onChange={(e) => e.target.setCustomValidity(e.target.value && e.target.value !== p1 ? a.errMismatch : "")}
+                    className={field}
+                    {...vPw.a11y("p2")}
+                  />
+                </label>
+                <FieldError v={vPw} name="p2" />
+              </div>
               <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
-                <button className={solid} disabled={busy === "pw"}>
-                  {a.savePw}
+                <button className={solid} disabled={busy === "pw"} aria-busy={busy === "pw" || undefined}>
+                  {busy === "pw" ? "…" : a.savePw}
                 </button>
                 <Note msg={pwMsg} />
               </div>
@@ -160,7 +204,7 @@ export function AccountSettings({ lang, name, providers, isStaff }: { lang: Loca
               <p className="font-ui text-[14px] leading-[1.6] text-fg-3">{a.dangerText}</p>
               <label className="block">
                 <span className={lbl}>{a.dangerConfirm}</span>
-                <input value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="off" spellCheck={false} className={`${field} max-w-[14rem]`} />
+                <input value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="off" spellCheck={false} maxLength={20} className={`${field} max-w-[14rem]`} />
               </label>
               <button
                 disabled={busy === "del" || confirm.trim().toLocaleUpperCase(lang === "tr" ? "tr" : "en") !== a.dangerWord}
