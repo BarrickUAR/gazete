@@ -449,7 +449,7 @@ create index if not exists comments_parent_idx on public.comments (parent_id) wh
 create index if not exists comments_user_idx on public.comments (user_id);
 create index if not exists comments_recent_idx on public.comments (created_at desc);
 
-create or replace function public.stats_likes() returns trigger language plpgsql security definer set search_path = public as $
+create or replace function public.stats_likes() returns trigger language plpgsql security definer set search_path = public as $$
 begin
   if tg_op = 'INSERT' then
     insert into post_stats (post_id, likes) values (new.post_id, 1)
@@ -458,12 +458,12 @@ begin
     update post_stats set likes = greatest(likes - 1, 0) where post_id = old.post_id;
   end if;
   return null;
-end $;
+end $$;
 drop trigger if exists post_likes_stats on public.post_likes;
 create trigger post_likes_stats after insert or delete on public.post_likes for each row execute function public.stats_likes();
 
 -- Görünür yorum sayısı yeniden sayılır (gizle/göster/sil hepsinde doğru kalır; yazı başına indeksli sayım).
-create or replace function public.stats_comments() returns trigger language plpgsql security definer set search_path = public as $
+create or replace function public.stats_comments() returns trigger language plpgsql security definer set search_path = public as $$
 declare pid text := coalesce(new.post_id, old.post_id);
 begin
   -- Yazı silinirken (cascade) sayaç satırı yeniden yaratılmasın
@@ -472,7 +472,7 @@ begin
     values (pid, (select count(*) from comments where post_id = pid and status = 'visible'))
     on conflict (post_id) do update set comments = excluded.comments;
   return null;
-end $;
+end $$;
 drop trigger if exists comments_stats on public.comments;
 create trigger comments_stats after insert or delete or update of status on public.comments for each row execute function public.stats_comments();
 
