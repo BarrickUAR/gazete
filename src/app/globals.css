@@ -28,11 +28,11 @@
   --head: #ece7df;
   --invert-bg: #ece7df;
   --invert-fg: #0c0c0b;
-  --ff-display: var(--f-bod), var(--f-naskh), Georgia, serif;
-  --ff-body: var(--f-plex), var(--f-plexar), system-ui, sans-serif;
-  --ff-label: var(--f-cond), var(--f-plexar), system-ui, sans-serif;
-  --ff-mono: var(--f-mono), var(--f-plexar), ui-monospace, monospace;
-  --ff-ui: var(--f-plex), var(--f-plexar), system-ui, sans-serif;
+  --ff-display: var(--f-roboto), var(--f-plexar), system-ui, sans-serif;
+  --ff-body: var(--f-roboto), var(--f-plexar), system-ui, sans-serif;
+  --ff-label: var(--f-rcond), var(--f-plexar), system-ui, sans-serif;
+  --ff-mono: var(--f-rmono), var(--f-plexar), ui-monospace, monospace;
+  --ff-ui: var(--f-roboto), var(--f-plexar), system-ui, sans-serif;
   color-scheme: dark;
 }
 
@@ -52,11 +52,11 @@
   --head: #0f2440;
   --invert-bg: #0f2440;
   --invert-fg: #ffffff;
-  --ff-display: var(--f-lcd), var(--f-naskh), Georgia, serif;
-  --ff-body: var(--f-lct), var(--f-naskh), Georgia, serif;
-  --ff-label: var(--f-fsc), var(--f-plexar), system-ui, sans-serif;
-  --ff-mono: var(--f-ws), var(--f-plexar), system-ui, sans-serif;
-  --ff-ui: var(--f-ws), var(--f-plexar), system-ui, sans-serif;
+  --ff-display: var(--f-roboto), var(--f-plexar), system-ui, sans-serif;
+  --ff-body: var(--f-roboto), var(--f-plexar), system-ui, sans-serif;
+  --ff-label: var(--f-rcond), var(--f-plexar), system-ui, sans-serif;
+  --ff-mono: var(--f-rmono), var(--f-plexar), ui-monospace, monospace;
+  --ff-ui: var(--f-roboto), var(--f-plexar), system-ui, sans-serif;
   color-scheme: light;
 }
 
@@ -114,19 +114,34 @@
   color-scheme: light;
 }
 
-/* Tema düğmesine basınca kısa renk geçişi (sayfa yüklenirken değil). */
-.theme-anim,
-.theme-anim *,
-.theme-anim *::before,
-.theme-anim *::after {
-  transition: background-color 220ms ease-out, border-color 220ms ease-out, color 220ms ease-out, fill 220ms ease-out !important;
+/* Tema düğmesi: View Transitions ile geçiş (theme-toggle.tsx). Varsayılan çapraz geçiş kapatılır,
+   yeni görünüm düğmeden yayılan daireyle açılır; eski görünüm altta sabit kalır. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-new(root) {
+  z-index: 2;
+}
+/* Tıklanan düğme dairenin dışında tutulur (geçiş boyunca adı "theme-toggle"): eski anlık görüntüsü gizlenir,
+   canlı yeni hâli dairenin üstünde kalır → simge kendi yumuşak dönüşünü oynatır, ikiye bölünüp sıçramaz. */
+::view-transition-group(theme-toggle) {
+  animation: none;
+  z-index: 3;
+}
+::view-transition-old(theme-toggle) {
+  display: none;
+}
+::view-transition-new(theme-toggle) {
+  animation: none;
 }
 
 /* Arapça: Latin fontlarda Arapça glif yok → Naskh (başlık/metin) + Plex Arabic (arayüz).
    Harf aralığı Arapçada harf bağlarını bozar; italik ve büyük harf Arapçada kullanılmaz. */
 [lang="ar"] .t-default,
 [lang="ar"] .t-foreign {
-  --ff-display: var(--f-naskh), serif;
+  --ff-display: var(--f-plexar), sans-serif;
   --ff-label: var(--f-plexar), sans-serif;
   --ff-mono: var(--f-plexar), sans-serif;
   --ff-ui: var(--f-plexar), sans-serif;
@@ -135,7 +150,7 @@
   --ff-body: var(--f-plexar), sans-serif;
 }
 [lang="ar"] .t-foreign {
-  --ff-body: var(--f-naskh), serif;
+  --ff-body: var(--f-plexar), sans-serif;
 }
 [lang="ar"] * {
   letter-spacing: 0 !important;
@@ -167,6 +182,7 @@
   --color-cream: var(--brand-cream);
   --color-crimson: var(--brand-red);
   --font-display: var(--ff-display);
+  --font-brand: var(--f-bod), Georgia, serif;
   --font-body: var(--ff-body);
   --font-label: var(--ff-label);
   --font-mono: var(--ff-mono);
@@ -367,15 +383,15 @@ img {
 
 /* ── Yönetim paneli (açık, yoğun, sade) ───────────────────────── */
 .t-admin {
-  --bg: #f6f7f9;
+  --bg: #f4f6f8;
   --bg-2: #ffffff;
-  --bg-3: #eef0f3;
-  --fg: #14171c;
-  --fg-2: #2b3038;
-  --fg-3: #4b525d;
-  --muted: #6b7280;
-  --line: #e3e6eb;
-  --line-2: #cfd4db;
+  --bg-3: #eceff3;
+  --fg: #111418;
+  --fg-2: #262b33;
+  --fg-3: #444b56;
+  --muted: #5c6470;
+  --line: #e1e5ea;
+  --line-2: #c9cfd7;
   --accent: #1f5fbf;
   --accent-fg: #ffffff;
   --head: #14171c;
@@ -387,10 +403,21 @@ img {
   --ff-mono: var(--f-mono), ui-monospace, monospace;
   --ff-ui: var(--f-plex), system-ui, sans-serif;
   color-scheme: light;
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
 }
 .t-admin .ProseMirror {
-  min-height: 220px;
+  min-height: var(--rich-min, 220px);
   outline: none;
+}
+.t-admin .ProseMirror img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 6px;
+}
+.t-admin .ProseMirror img.ProseMirror-selectednode {
+  outline: 3px solid var(--accent);
 }
 .t-admin .ProseMirror p.is-editor-empty:first-child::before {
   content: attr(data-placeholder);
@@ -399,7 +426,171 @@ img {
   pointer-events: none;
   height: 0;
 }
-.t-admin .prose-news {
-  font-size: 16px;
+/* Yazı düzenleyici: rahat okunur yazma alanı (18px, geniş satır aralığı). */
+.t-admin .ProseMirror.prose-news {
+  font-size: 18px;
+  line-height: 1.75;
+  color: var(--fg);
+}
+
+/* Yazı önizlemesi (yönetim): sitenin tema değişkenleri, açık/koyu seçimiyle. */
+.t-default[data-pv="light"] {
+  --bg: #fbfaf7;
+  --bg-2: #ffffff;
+  --bg-3: #f1eee8;
+  --fg: #161615;
+  --fg-2: #2c2b28;
+  --fg-3: #46443f;
+  --muted: #6b6862;
+  --line: rgb(20 20 18 / 0.1);
+  --line-2: rgb(20 20 18 / 0.2);
+  --accent: #c4262e;
+  --head: #0c0c0b;
+  --invert-bg: #0c0c0b;
+  --invert-fg: #f6f3ee;
+  color-scheme: light;
+}
+.t-foreign[data-pv="dark"] {
+  --bg: #0a1526;
+  --bg-2: #0f1d33;
+  --bg-3: #13243f;
+  --fg: #e8e3d9;
+  --fg-2: #d2ccc1;
+  --fg-3: #b7b1a6;
+  --muted: #8e96a4;
+  --line: rgb(255 255 255 / 0.1);
+  --line-2: rgb(255 255 255 / 0.2);
+  --accent: #e0474e;
+  --head: #f4f0e8;
+  --invert-bg: #f4f0e8;
+  --invert-fg: #0a1526;
+  color-scheme: dark;
+}
+
+/* ───────── İskelet (skeleton) yükleme ─────────
+   .sk: yüzey tonunda blok + soldan sağa geçen yumuşak parıltı (tek degrade, GPU dostu background-position).
+   .sk-inv: koyu yüzeyler (lacivert bant, altbilgi) için açık tonlu varyant.
+   .sk-in: iskelet 120 ms geç belirir → hızlı geçişlerde bir an görünüp kaybolma (titreme) olmaz.
+   Hareket azaltma tercihinde parıltı durur, blok sabit kalır. */
+.sk {
+  --sk-base: color-mix(in oklab, var(--bg-3), var(--fg) 5%);
+  --sk-hi: color-mix(in oklab, var(--bg-3), var(--fg) 12%);
+  display: block;
+  background-color: var(--sk-base);
+  background-image: linear-gradient(100deg, transparent 30%, var(--sk-hi) 50%, transparent 70%);
+  background-size: 300% 100%;
+  background-repeat: no-repeat;
+  animation: sk-shine 1.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+.sk-inv {
+  --sk-base: rgb(255 255 255 / 0.07);
+  --sk-hi: rgb(255 255 255 / 0.13);
+}
+@keyframes sk-shine {
+  from { background-position: 100% 0; }
+  to { background-position: -50% 0; }
+}
+.sk-in { animation: sk-in 0.2s ease-out 0.12s both; }
+@keyframes sk-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sk { animation: none; }
+  .sk-in { animation: none; }
+}
+
+/* Başlıklar: Al Jazeera tarzı — dik (italik değil), kalın, hafif sıkı harf aralığı. Bodoni yalnız yazı markasında. */
+:where(.t-default, .t-foreign) .font-display {
+  font-style: normal;
+  font-weight: 700;
+  letter-spacing: -0.012em;
+}
+:where(.t-default, .t-foreign) .prose-news h2,
+:where(.t-default, .t-foreign) .prose-news h3 {
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+:where(.t-default, .t-foreign) .prose-news blockquote {
+  font-weight: 500;
+  font-style: normal;
+}
+
+/* ───────── Üst şerit: kayan piyasa listesi ───────── */
+:root {
+  --up: #2fa765;
+  --down: #e0574c;
+}
+:root[data-theme="light"] {
+  --up: #157a46;
+  --down: #b8262b;
+}
+.t-topbar-foreign {
+  --up: #4cc98a;
+  --down: #ff7b70;
+  --fg: #ffffff;
+  --muted: rgb(255 255 255 / 0.62);
+  --line: rgb(255 255 255 / 0.12);
+  --line-2: rgb(255 255 255 / 0.2);
+  --bg-3: rgb(255 255 255 / 0.06);
+}
+@theme inline {
+  --color-up: var(--up);
+  --color-down: var(--down);
+}
+.ticker {
+  mask-image: linear-gradient(90deg, transparent, #000 20px, #000 calc(100% - 20px), transparent);
+}
+.ticker-track {
+  display: flex;
+  width: max-content;
+  animation: ticker var(--ticker-dur, 54s) linear infinite;
+}
+.ticker:hover .ticker-track,
+.ticker:focus-within .ticker-track {
+  animation-play-state: paused;
+}
+@keyframes ticker {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ticker {
+    overflow-x: auto;
+    mask-image: none;
+  }
+  .ticker-track {
+    animation: none;
+  }
+  .ticker-copy {
+    display: none;
+  }
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Yasal metinler: daha küçük ara başlık, madde işaretli liste */
+.prose-legal {
+  font-size: 16.5px;
   line-height: 1.7;
+}
+.prose-legal h2 {
+  font-size: 1.2em;
+  margin-top: 1.9em;
+}
+.prose-legal ul {
+  list-style: disc;
+  padding-inline-start: 1.25em;
+}
+.prose-legal li + li {
+  margin-top: 0.35em;
 }

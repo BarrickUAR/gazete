@@ -471,7 +471,7 @@ export function NewPasswordForm({ lang, next }: { lang: Locale; next?: string })
   );
 }
 
-export function LogoutButton({ lang }: { lang: Locale }) {
+export function LogoutButton({ lang, className }: { lang: Locale; className?: string }) {
   return (
     <button
       type="button"
@@ -479,7 +479,7 @@ export function LogoutButton({ lang }: { lang: Locale }) {
         await browserClient()?.auth.signOut();
         window.location.assign(href(lang));
       }}
-      className="border border-line-2 px-4 py-2.5 font-label text-[12px] font-semibold uppercase tracking-[0.1em] text-fg-2 hover:border-fg hover:text-fg"
+      className={className ?? "border border-line-2 px-4 py-2.5 font-label text-[12px] font-semibold uppercase tracking-[0.1em] text-fg-2 hover:border-fg hover:text-fg"}
     >
       {getDict(lang).nav.logout}
     </button>

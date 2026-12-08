@@ -1,35 +1,20 @@
 import type { Metadata, Viewport } from "next";
-import {
-  Bodoni_Moda,
-  Fira_Sans,
-  Fira_Sans_Condensed,
-  IBM_Plex_Mono,
-  IBM_Plex_Sans,
-  IBM_Plex_Sans_Arabic,
-  IBM_Plex_Sans_Condensed,
-  Libre_Caslon_Display,
-  Libre_Caslon_Text,
-  Noto_Naskh_Arabic,
-} from "next/font/google";
+import { Bodoni_Moda, IBM_Plex_Sans_Arabic, Roboto, Roboto_Condensed, Roboto_Mono } from "next/font/google";
 import { isLocale, localeMeta, locales, type Locale } from "@/i18n/config";
 import { getDict } from "@/i18n/dict";
 import { SITE_URL } from "@/lib/site";
 import { THEME_SCRIPT } from "@/lib/theme";
 import "../globals.css";
 
-// T2 (genel site) fontları önceden yüklenir; T8 (Dış Haberler) ve Arapça yalnızca kullanıldığında indirilir.
-const bod = Bodoni_Moda({ subsets: ["latin", "latin-ext"], style: ["normal", "italic"], axes: ["opsz"], variable: "--f-bod", display: "swap" });
-const plex = IBM_Plex_Sans({ subsets: ["latin", "latin-ext"], weight: ["400", "500", "600"], variable: "--f-plex", display: "swap" });
-const cond = IBM_Plex_Sans_Condensed({ subsets: ["latin", "latin-ext"], weight: ["500", "600"], variable: "--f-cond", display: "swap" });
-const mono = IBM_Plex_Mono({ subsets: ["latin", "latin-ext"], weight: ["400", "500"], variable: "--f-mono", display: "swap", preload: false });
-const lcd = Libre_Caslon_Display({ subsets: ["latin", "latin-ext"], weight: "400", variable: "--f-lcd", display: "swap", preload: false });
-const lct = Libre_Caslon_Text({ subsets: ["latin", "latin-ext"], weight: ["400", "700"], style: ["normal", "italic"], variable: "--f-lct", display: "swap", preload: false });
-const ws = Fira_Sans({ subsets: ["latin", "latin-ext"], weight: ["400", "500", "600"], variable: "--f-ws", display: "swap", preload: false });
-const fsc = Fira_Sans_Condensed({ subsets: ["latin", "latin-ext"], weight: ["500", "600"], variable: "--f-fsc", display: "swap", preload: false });
-const plexar = IBM_Plex_Sans_Arabic({ subsets: ["arabic"], weight: ["400", "500", "600"], variable: "--f-plexar", display: "swap", preload: false });
-const naskh = Noto_Naskh_Arabic({ subsets: ["arabic"], weight: ["400", "500", "600"], variable: "--f-naskh", display: "swap", preload: false });
+// Okuma fontu Roboto (Al Jazeera ile aynı aile: ekranda göz yormayan, geniş harf aralıklı, net bir grotesk).
+// Bodoni yalnız "Çetiner Çetin" yazı markasında kullanılır. Arapça glifler IBM Plex Sans Arabic'ten gelir (yalnız /ar'da iner).
+const roboto = Roboto({ subsets: ["latin", "latin-ext"], weight: ["300", "400", "500", "700"], style: ["normal", "italic"], variable: "--f-roboto", display: "swap" });
+const rcond = Roboto_Condensed({ subsets: ["latin", "latin-ext"], weight: ["500", "600", "700"], variable: "--f-rcond", display: "swap" });
+const rmono = Roboto_Mono({ subsets: ["latin", "latin-ext"], weight: ["400", "500"], variable: "--f-rmono", display: "swap", preload: false });
+const bod = Bodoni_Moda({ subsets: ["latin", "latin-ext"], style: ["italic"], weight: ["600"], variable: "--f-bod", display: "swap" });
+const plexar = IBM_Plex_Sans_Arabic({ subsets: ["arabic"], weight: ["400", "500", "600", "700"], variable: "--f-plexar", display: "swap", preload: false });
 
-const fontVars = [bod, plex, cond, mono, lcd, lct, ws, fsc, plexar, naskh].map((f) => f.variable).join(" ");
+const fontVars = [roboto, rcond, rmono, bod, plexar].map((f) => f.variable).join(" ");
 
 export function generateStaticParams() {
   return locales.map((lang) => ({ lang }));

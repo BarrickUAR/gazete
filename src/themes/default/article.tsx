@@ -39,7 +39,7 @@ export function DefaultArticle({ lang, post, related, latest, premium }: { lang:
             <span className="text-muted">{place}</span>
             {post.isPremium && <span className="ms-3 border border-accent px-1.5 py-px text-[10px] text-accent">{d.common.premium}</span>}
           </p>
-          <h1 className="balance mt-5 font-display text-[40px] font-medium italic leading-[1.0] tracking-[-0.02em] text-head sm:text-[60px] lg:text-[72px]">{post.t.title}</h1>
+          <h1 className="balance mt-5 font-display text-[40px] font-medium italic leading-[1.0] tracking-[-0.02em] text-head sm:text-[44px] lg:text-[50px]">{post.t.title}</h1>
           {post.t.dek && <p className="pretty mt-6 max-w-[62ch] text-[19px] leading-[1.6] text-fg-2">{post.t.dek}</p>}
           <div className="mt-8 flex flex-wrap items-center justify-between gap-5 border-y border-line py-5">
             <Byline lang={lang} post={post} />

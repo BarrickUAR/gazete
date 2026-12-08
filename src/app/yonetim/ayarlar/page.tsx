@@ -4,8 +4,9 @@ import { btn, Card, Flash, input, label, PageHead } from "@/components/admin/ui"
 import { requireStaff } from "@/lib/admin/auth";
 import { getSettings } from "@/lib/data";
 import { VForm } from "@/components/form-kit";
+import { DEFAULT_LEGAL, LEGAL_DOCS, LEGAL_TITLE } from "@/lib/legal";
 
-export const metadata: Metadata = { title: "Ayarlar" };
+export const metadata: Metadata = { title: "Site ayarları" };
 export const dynamic = "force-dynamic";
 
 const LOCS = [
@@ -19,7 +20,7 @@ function Section({ id, title, sub, children }: { id: string; title: string; sub:
     <Card title={title}>
       <VForm action={saveSettings} className="space-y-4" id={id}>
         <input type="hidden" name="section" value={id} />
-        <p className="text-[13px] text-fg-3">{sub}</p>
+        <p className="text-[14px] text-fg-3">{sub}</p>
         {children}
         <button className={btn.primary}>Kaydet</button>
       </VForm>
@@ -28,19 +29,20 @@ function Section({ id, title, sub, children }: { id: string; title: string; sub:
 }
 
 export default async function Settings({ searchParams }: PageProps<"/yonetim/ayarlar">) {
-  await requireStaff("admin");
+  await requireStaff("settings.manage", "/yonetim/ayarlar");
   const sp = await searchParams;
   const s = await getSettings();
   return (
     <>
-      <PageHead title="Ayarlar" sub="Sitede görünen künye, Kimdir, sosyal hesaplar ve abonelik fiyatı." />
+      <PageHead title="Site ayarları" sub="Sitede görünen künye, Kimdir, sosyal hesaplar, abonelik fiyatı ve yasal metinler (KVKK, gizlilik, kullanım koşulları)." />
       <Flash sp={sp} />
-      <nav className="mb-6 flex flex-wrap gap-2 text-[13.5px]" aria-label="Bölümler">
+      <nav className="mb-6 flex flex-wrap gap-2 text-[14.5px]" aria-label="Bölümler">
         {[
           ["price", "Abonelik fiyatı"],
           ["social", "Sosyal hesaplar"],
           ["imprint", "Künye"],
           ["about", "Kimdir"],
+          ["legal-kvkk", "Yasal metinler"],
         ].map(([id, t]) => (
           <a key={id} href={`#${id}`} className="rounded-md border border-line-2 px-3 py-1.5 text-fg-3 hover:text-fg">
             {t}
@@ -89,7 +91,7 @@ export default async function Settings({ searchParams }: PageProps<"/yonetim/aya
             {LOCS.map(({ l, name, dir }) => (
               <label key={l}>
                 <span className={label}>{name}</span>
-                <textarea name={l} dir={dir} rows={10} defaultValue={(s.imprint[l] ?? []).map((r) => `${r.label}: ${r.value}`).join("\n")} className={`${input} font-mono text-[12.5px]`} />
+                <textarea name={l} dir={dir} rows={10} defaultValue={(s.imprint[l] ?? []).map((r) => `${r.label}: ${r.value}`).join("\n")} className={`${input} font-mono text-[13.5px]`} />
               </label>
             ))}
           </div>
@@ -99,7 +101,7 @@ export default async function Settings({ searchParams }: PageProps<"/yonetim/aya
           <div className="space-y-5">
             {LOCS.map(({ l, name, dir }) => (
               <fieldset key={l} className="grid gap-3 lg:grid-cols-[1.4fr_1fr]">
-                <legend className="mb-2 text-[13px] font-semibold">{name}</legend>
+                <legend className="mb-2 text-[14px] font-semibold">{name}</legend>
                 <label>
                   <span className={label}>Biyografi</span>
                   <textarea name={`${l}_bio`} dir={dir} rows={9} defaultValue={(s.about?.[l]?.bio ?? []).join("\n\n")} className={input} />
@@ -112,13 +114,31 @@ export default async function Settings({ searchParams }: PageProps<"/yonetim/aya
                     rows={9}
                     defaultValue={(s.about?.[l]?.career ?? []).map((c) => `${c.period} | ${c.text}`).join("\n")}
                     placeholder="2010–2015 | …"
-                    className={`${input} font-mono text-[12.5px]`}
+                    className={`${input} font-mono text-[13.5px]`}
                   />
                 </label>
               </fieldset>
             ))}
           </div>
         </Section>
+
+        {LEGAL_DOCS.map((doc) => (
+          <Section
+            key={doc}
+            id={`legal-${doc}`}
+            title={LEGAL_TITLE[doc].tr}
+            sub="Altbilgideki yasal bağlantıdan açılır. Paragrafları boş satırla ayırın; “## ” ile başlayan satır ara başlık, “- ” ile başlayan satır madde olur. Hazır metin bir şablondur: yayına almadan önce hukuk danışmanınıza kontrol ettirin. Bir dili boş bırakırsanız şablon metin kullanılır."
+          >
+            <div className="space-y-4">
+              {LOCS.map(({ l, name, dir }) => (
+                <label key={l} className="block">
+                  <span className={label}>{name}</span>
+                  <textarea name={l} dir={dir} rows={l === "tr" ? 16 : 8} defaultValue={s.legal?.[doc]?.[l] || DEFAULT_LEGAL[doc][l]} className={`${input} text-[14.5px] leading-[1.55]`} />
+                </label>
+              ))}
+            </div>
+          </Section>
+        ))}
       </div>
     </>
   );

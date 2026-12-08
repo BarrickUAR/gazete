@@ -18,7 +18,7 @@ export function Wordmark({ className = "", mark = true, markBg, markFg }: { clas
   return (
     <span className={`inline-flex items-center gap-2.5 ${className}`}>
       {mark && <Monogram size={28} bg={markBg} fg={markFg} />}
-      <span className="font-display text-[23px] font-semibold italic leading-none tracking-[-0.01em] whitespace-nowrap">Çetiner Çetin</span>
+      <span className="font-brand text-[23px] font-semibold italic leading-none tracking-[-0.01em] whitespace-nowrap">Çetiner Çetin</span>
     </span>
   );
 }

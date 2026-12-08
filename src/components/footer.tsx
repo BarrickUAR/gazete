@@ -1,39 +1,35 @@
-// Site altbilgisi. Esin: Storey Architecture footer'ı (footer.design) — koyu zemin, küçük başlıklı bağlantı grupları,
-// sağda büyük fotoğraf + üstüne iliştirilmiş not kâğıdı, altta dev yazı markası. Renkler/tipografi sitenin kimliğinden.
-// Tema ne olursa olsun koyu kalır (gazete künyesi hissi): T2'de mürekkep siyahı, T8'de lacivert.
+// Site altbilgisi — fatihaltayli.com.tr düzeninde sade, kurumsal bir künye: üstte kimlik + sosyal hesaplar,
+// ortada bağlantı sütunları (Bölümler · İçerik · Kurumsal · Yasal), altta telif satırı ve yasal kısayollar.
+// Tema ne olursa olsun koyu kalır: genel sitede mürekkep siyahı, Diplomasi ve Dış Politika'da lacivert.
+// İstemciden de çizilebilir (yükleme iskeleti) → veri çekmez; menü ve sosyal bağlantılar dışarıdan verilir.
 import { Monogram } from "@/brand/logo";
 import type { Locale } from "@/i18n/config";
 import { getDict } from "@/i18n/dict";
 import { href } from "@/i18n/routes";
-import type { Theme } from "@/lib/types";
+import { LEGAL_DOCS, LEGAL_SLUG, LEGAL_TITLE } from "@/lib/legal";
+import type { MenuItem } from "@/lib/menu";
+import type { SiteSettings, Theme } from "@/lib/types";
 import { NewsletterForm } from "./forms";
-import { GiantWordmark, PinnedNote } from "./footer-motion";
 import { A } from "@/components/a";
 
-const T: Record<Locale, { index: string; company: string; account: string; contact: string; contactText: string; note: string; photo: string }> = {
-  tr: { index: "Site dizini", company: "Kurumsal", account: "Hesap", contact: "İletişim", contactText: "Haber ihbarı, basın ve röportaj talepleri", note: "Bir not", photo: "Fotoğraf" },
-  en: { index: "Site index", company: "Publication", account: "Account", contact: "Contact", contactText: "News tips, press and interview requests", note: "A note", photo: "Photo" },
-  ar: { index: "فهرس الموقع", company: "عن الموقع", account: "الحساب", contact: "تواصل", contactText: "معلومات صحفية وطلبات المقابلات", note: "ملاحظة", photo: "صورة" },
-};
+type Link = { label: string; to: string; external?: boolean };
 
-// Wikimedia Commons, CC BY-SA 4.0 (public/img/credits.json → desk-lamp)
-const PHOTO = {
-  src: "/img/desk-lamp.jpg",
-  credit: "Bhullargraphic · CC BY-SA 4.0",
-  source: "https://commons.wikimedia.org/wiki/File:Vintage_Imperial_Typewriter_The_Good_Companion_Close_Up.jpg",
-};
-
-function Col({ title, items }: { title: string; items: { label: string; to: string }[] }) {
+function Col({ title, items }: { title: string; items: Link[] }) {
   return (
     <div>
-      <p className="font-ui text-[15px] font-medium text-white">{title}</p>
-      <ul className="mt-3 space-y-1.5 font-ui text-[13.5px]">
+      <p className="font-label text-[12px] font-semibold uppercase tracking-[0.12em] text-white">{title}</p>
+      <ul className="mt-4 space-y-2.5 font-ui text-[14px]">
         {items.map((i) => (
           <li key={i.to}>
-            <A href={i.to} className="group inline-flex items-center gap-1.5 text-white/60 transition-colors duration-150 hover:text-white">
-              <span className="h-px w-0 bg-current transition-[width] duration-200 ease-out group-hover:w-3" aria-hidden />
-              {i.label}
-            </A>
+            {i.external ? (
+              <a href={i.to} target="_blank" rel="noopener me" className="text-white/60 transition-colors duration-150 hover:text-white">
+                {i.label}
+              </a>
+            ) : (
+              <A href={i.to} className="text-white/60 transition-colors duration-150 hover:text-white">
+                {i.label}
+              </A>
+            )}
           </li>
         ))}
       </ul>
@@ -41,106 +37,125 @@ function Col({ title, items }: { title: string; items: { label: string; to: stri
   );
 }
 
-export function Footer({ lang, theme }: { lang: Locale; theme: Theme }) {
+const SOCIAL_ICON: Record<"x" | "instagram" | "youtube", string> = {
+  x: "M17.75 3h3.07l-6.7 7.66L22 21h-6.17l-4.83-6.32L5.47 21H2.4l7.17-8.2L2 3h6.33l4.37 5.77L17.75 3Zm-1.08 16.2h1.7L7.4 4.72H5.57L16.67 19.2Z",
+  instagram:
+    "M12 2.2c3.2 0 3.58.01 4.84.07 1.17.05 1.8.25 2.23.41.56.22.96.48 1.38.9.42.42.68.82.9 1.38.16.42.36 1.06.41 2.23.06 1.26.07 1.64.07 4.84s-.01 3.58-.07 4.84c-.05 1.17-.25 1.8-.41 2.23-.22.56-.48.96-.9 1.38-.42.42-.82.68-1.38.9-.42.16-1.06.36-2.23.41-1.26.06-1.64.07-4.84.07s-3.58-.01-4.84-.07c-1.17-.05-1.8-.25-2.23-.41a3.7 3.7 0 0 1-1.38-.9 3.7 3.7 0 0 1-.9-1.38c-.16-.42-.36-1.06-.41-2.23C2.21 15.58 2.2 15.2 2.2 12s.01-3.58.07-4.84c.05-1.17.25-1.8.41-2.23.22-.56.48-.96.9-1.38.42-.42.82-.68 1.38-.9.42-.16 1.06-.36 2.23-.41C8.42 2.21 8.8 2.2 12 2.2Zm0 4.86a4.94 4.94 0 1 0 0 9.88 4.94 4.94 0 0 0 0-9.88Zm0 8.15a3.21 3.21 0 1 1 0-6.42 3.21 3.21 0 0 1 0 6.42Zm6.29-8.35a1.15 1.15 0 1 1-2.3 0 1.15 1.15 0 0 1 2.3 0Z",
+  youtube:
+    "M23.5 6.2a3 3 0 0 0-2.1-2.12C19.5 3.56 12 3.56 12 3.56s-7.5 0-9.4.52A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.12c1.9.52 9.4.52 9.4.52s7.5 0 9.4-.52a3 3 0 0 0 2.1-2.12A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8ZM9.6 15.57V8.43L15.82 12 9.6 15.57Z",
+};
+const SOCIAL_NAME = { x: "X (Twitter)", instagram: "Instagram", youtube: "YouTube" } as const;
+
+export function Footer({ lang, theme, items = [], social = {} }: { lang: Locale; theme: Theme; items?: MenuItem[]; social?: SiteSettings["social"] }) {
   const d = getDict(lang);
-  const t = T[lang];
+  const f = d.footer;
   const year = new Date().getFullYear();
   const foreign = theme === "foreign";
   const rss = `${lang === "tr" ? "" : `/${lang}`}/rss.xml`;
+  const socials = (Object.keys(SOCIAL_ICON) as (keyof typeof SOCIAL_ICON)[]).filter((k) => social[k]);
+  const legal: Link[] = LEGAL_DOCS.map((doc) => ({ label: LEGAL_TITLE[doc][lang], to: href(lang, "legal", LEGAL_SLUG[doc][lang]) }));
 
   return (
-    <footer className={`relative overflow-hidden text-white/70 ${foreign ? "bg-[#0b1a30]" : "bg-[#0a0a09]"}`}>
-      <div className="mx-auto grid max-w-[1320px] lg:grid-cols-12">
-        {/* Sol: kimlik + bağlantı grupları */}
-        <div className="flex flex-col justify-between gap-12 px-5 pb-12 pt-16 lg:col-span-6 lg:px-8 lg:pb-14 lg:pt-20">
-          <div>
-            <span className="inline-flex items-center gap-3 text-white">
+    <footer className={`text-white/70 ${foreign ? "bg-[#0b1a30]" : "bg-[#0d0d0c]"}`}>
+      <div className="mx-auto max-w-[1320px] px-5 lg:px-8">
+        {/* Kimlik · sosyal hesaplar · bülten */}
+        <div className="grid gap-10 border-b border-white/10 py-12 lg:grid-cols-12 lg:py-14">
+          <div className="lg:col-span-5">
+            <A href={href(lang)} className="inline-flex items-center gap-3 text-white" aria-label={`${d.siteName} · ${d.nav.home}`}>
               <Monogram size={34} />
-              <span className="font-display text-[26px] italic leading-none">{d.siteName}</span>
-            </span>
-            <p className="mt-4 max-w-[38ch] font-ui text-[14px] leading-[1.6] text-white/55">{d.tagline}</p>
-          </div>
-
-          <div className="grid grid-cols-2 gap-x-8 gap-y-10 sm:grid-cols-3">
-            <Col
-              title={t.index}
-              items={[
-                { label: d.nav.news, to: href(lang, "news") },
-                { label: d.nav.columns, to: href(lang, "columns") },
-                { label: d.nav.reports, to: href(lang, "reports") },
-                { label: d.nav.foreign, to: href(lang, "foreign") },
-                { label: d.nav.archive, to: href(lang, "archive") },
-              ]}
-            />
-            <Col
-              title={t.company}
-              items={[
-                { label: d.nav.about, to: href(lang, "about") },
-                { label: d.nav.imprint, to: href(lang, "imprint") },
-                { label: d.footer.rss, to: rss },
-              ]}
-            />
-            <Col
-              title={t.account}
-              items={[
-                { label: d.nav.subscribe, to: href(lang, "subscribe") },
-                { label: d.nav.login, to: href(lang, "login") },
-                { label: d.nav.account, to: href(lang, "account") },
-              ]}
-            />
-          </div>
-
-          <div>
-            <p className="font-ui text-[15px] font-medium text-white">{t.contact}</p>
-            <A href={`${href(lang, "about")}#iletisim`} className="group mt-2 inline-flex items-center gap-2 font-ui text-[13.5px] text-white/60 transition-colors duration-150 hover:text-white">
-              {t.contactText}
-              <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 rtl:-scale-x-100" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden>
-                <path d="M5 12h14M13 6l6 6-6 6" />
-              </svg>
+              <span className="font-brand text-[26px] font-semibold italic leading-none">{d.siteName}</span>
             </A>
+            <p className="mt-4 max-w-[40ch] font-ui text-[14.5px] leading-[1.6] text-white/55">{d.tagline}</p>
+            {socials.length > 0 && (
+              <ul className="mt-6 flex gap-2" aria-label={f.social}>
+                {socials.map((k) => (
+                  <li key={k}>
+                    <a
+                      href={social[k]}
+                      target="_blank"
+                      rel="noopener me"
+                      aria-label={SOCIAL_NAME[k]}
+                      title={SOCIAL_NAME[k]}
+                      className="grid h-10 w-10 place-items-center border border-white/15 text-white/75 transition-colors duration-150 hover:border-white/50 hover:text-white"
+                    >
+                      <svg viewBox="0 0 24 24" className="h-[17px] w-[17px]" fill="currentColor" aria-hidden>
+                        <path d={SOCIAL_ICON[k]} />
+                      </svg>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
-        </div>
-
-        {/* Sağ: fotoğraf + iliştirilmiş not (bülten) */}
-        <div className="relative min-h-[460px] lg:col-span-6 lg:min-h-[560px]">
-          <img src={PHOTO.src} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover grayscale-[35%]" />
-          <div aria-hidden className={`absolute inset-0 ${foreign ? "bg-[#0b1a30]/35" : "bg-black/30"}`} />
-          <A href={PHOTO.source} rel="noopener license" target="_blank" className="absolute bottom-2 end-3 font-mono text-[10px] tracking-[0.04em] text-white/60 hover:text-white">
-            {t.photo}: {PHOTO.credit}
-          </A>
-
-          <PinnedNote className="absolute start-5 top-10 w-[min(330px,calc(100%-40px))] sm:start-10 lg:-start-10 lg:top-16">
-            <div className="relative bg-[#f6f2ea] p-5 pt-7 text-[#1b1d22] shadow-[0_24px_40px_-18px_rgba(0,0,0,0.6)]">
-              {/* ataş */}
-              <svg viewBox="0 0 24 48" className="absolute -top-5 start-8 h-12 w-6 text-[#3a3d44]" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden>
-                <path d="M8 30V9a4 4 0 0 1 8 0v26a6 6 0 0 1-12 0V14" />
-              </svg>
-              <div className="flex items-baseline justify-between gap-3 border-b border-dashed border-[#1b1d22]/30 pb-2.5">
-                <p className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-[#1b1d22]/60">{t.note}</p>
-                <p className="font-display text-[15px] italic">{d.siteName}</p>
-              </div>
-              <p className="mt-4 font-display text-[26px] italic leading-[1.05]">{d.home.newsletter}</p>
-              <p className="mt-2 font-ui text-[13.5px] leading-[1.5] text-[#1b1d22]/75">{d.home.newsletterText}</p>
-              {/* Not kâğıdı her temada açık renk: form da açık temayla çizilir */}
-              <div className="t-paper mt-4">
-                <NewsletterForm lang={lang} />
-              </div>
+          <div className="lg:col-span-5 lg:col-start-8">
+            <p className="font-label text-[12px] font-semibold uppercase tracking-[0.12em] text-white">{d.home.newsletter}</p>
+            <p className="mt-2 max-w-[44ch] font-ui text-[14px] leading-[1.55] text-white/55">{d.home.newsletterText}</p>
+            {/* Form açık zeminli "kâğıt" temasıyla çizilir (koyu altbilgide okunaklı alanlar) */}
+            <div className="t-paper mt-4 max-w-[460px] bg-[#f6f2ea] p-3">
+              <NewsletterForm lang={lang} />
             </div>
-          </PinnedNote>
-        </div>
-      </div>
-
-      {/* Alt bant: dev yazı markası */}
-      <div className="border-t border-white/10">
-        <div className="mx-auto max-w-[1320px] px-5 lg:px-8">
-          <GiantWordmark
-            text={d.siteName}
-            className="select-none pt-6 font-display text-[clamp(56px,13.5vw,196px)] italic leading-[0.9] tracking-[-0.03em] text-white/[0.92]"
-          />
-          <div className="flex flex-col justify-between gap-2 border-t border-white/10 py-5 font-mono text-[11px] uppercase tracking-[0.12em] text-white/45 sm:flex-row">
-            <span>© {year} {d.siteName}. {d.footer.rights}</span>
-            <span>powered by DevPixel</span>
           </div>
+        </div>
+
+        {/* Bağlantı sütunları */}
+        <div className="grid grid-cols-2 gap-x-8 gap-y-10 py-12 sm:grid-cols-3 lg:grid-cols-5">
+          <Col
+            title={f.sections}
+            items={items.map((i) => ({ label: i.label, to: i.href }))}
+          />
+          <Col
+            title={f.content}
+            items={[
+              { label: d.nav.news, to: href(lang, "news") },
+              { label: d.nav.columns, to: href(lang, "columns") },
+              { label: d.nav.reports, to: href(lang, "reports") },
+              { label: d.nav.archive, to: href(lang, "archive") },
+              { label: f.rss, to: rss },
+            ]}
+          />
+          <Col
+            title={f.company}
+            items={[
+              { label: d.nav.about, to: href(lang, "about") },
+              { label: d.nav.imprint, to: href(lang, "imprint") },
+              { label: f.contact, to: href(lang, "contact") },
+            ]}
+          />
+          <Col title={f.legal} items={legal} />
+          <Col
+            title={f.account}
+            items={[
+              { label: d.nav.subscribe, to: href(lang, "subscribe") },
+              { label: d.nav.login, to: href(lang, "login") },
+              { label: d.nav.account, to: href(lang, "account") },
+            ]}
+          />
+        </div>
+
+        {/* Telif · yasal kısayollar · altyapı */}
+        <div className="flex flex-col gap-4 border-t border-white/10 py-6 font-ui text-[13px] lg:flex-row lg:items-center lg:justify-between">
+          <p className="text-white/45">
+            © {year} {d.siteName}. {f.rights}
+          </p>
+          <ul className="flex flex-wrap gap-x-5 gap-y-1.5 text-white/55">
+            {legal.map((l) => (
+              <li key={l.to}>
+                <A href={l.to} className="transition-colors duration-150 hover:text-white">
+                  {l.label}
+                </A>
+              </li>
+            ))}
+          </ul>
+          <a
+            href="https://devpixel.com.tr"
+            target="_blank"
+            rel="noopener"
+            dir="ltr"
+            className="group inline-flex items-center gap-2.5 self-start text-white/55 transition-colors duration-150 hover:text-white/85 lg:self-auto"
+          >
+            <img src="/img/devpixel-logo.webp" alt="DevPixel" width={256} height={95} loading="lazy" className="h-[18px] w-auto opacity-90 transition-opacity duration-150 group-hover:opacity-100" />
+            <span>Powered by DevPixel</span>
+          </a>
         </div>
       </div>
     </footer>

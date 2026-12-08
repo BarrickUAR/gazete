@@ -1,5 +1,6 @@
 // Hesabım: oturum gerektirir (dinamik, önbelleğe alınmaz).
 import type { Metadata } from "next";
+import { ReaderNotifications } from "@/components/notifications/reader-center";
 import { redirect } from "next/navigation";
 import { getDict } from "@/i18n/dict";
 import { href, withQuery } from "@/i18n/routes";
@@ -64,7 +65,7 @@ export default async function Account({ params, searchParams }: PageProps<"/[lan
         <div className="mt-8 flex flex-wrap items-end justify-between gap-6 border-b border-line-2 pb-8">
           <div>
             <p className="font-mono text-[11.5px] uppercase tracking-[0.14em] text-accent">■ {d.account.title}</p>
-            <h1 className="mt-4 font-display text-[44px] font-medium italic leading-[0.95] text-head sm:text-[64px]">{name}</h1>
+            <h1 className="mt-4 font-display text-[32px] font-medium italic leading-[0.95] text-head sm:text-[46px]">{name}</h1>
             <p className="mt-3 font-ui text-[14px] text-muted">{user.email}</p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -129,6 +130,8 @@ export default async function Account({ params, searchParams }: PageProps<"/[lan
             </ul>
           </aside>
         </section>
+
+        <ReaderNotifications lang={lang} initialOff={Array.isArray(user.user_metadata?.notif_off) ? (user.user_metadata.notif_off as string[]) : []} />
 
         <AccountSettings lang={lang} name={name} avatar={avatar} providers={providers} isStaff={role !== "subscriber"} />
       </Container>

@@ -3,6 +3,7 @@
 //  /sitemaps/haberler.xml  → Google News sitemap (son 48 saat)
 //  /sitemaps/YYYY-MM.xml   → o ay yayımlanan tüm yazılar (her dil + hreflang + kapak görseli)
 import { locales } from "@/i18n/config";
+import { LEGAL_DOCS, LEGAL_SLUG } from "@/lib/legal";
 import { getDict } from "@/i18n/dict";
 import { getCategories, getTags, listPosts, repo } from "@/lib/data";
 import { monthKey, postUrl, staticUrls, urlEntry, xml, xmlHeaders } from "@/lib/feeds";
@@ -21,11 +22,12 @@ export async function GET(_: Request, ctx: RouteContext<"/sitemaps/[name]">) {
   const { name } = await ctx.params;
 
   if (name === "sayfalar.xml") {
-    const keys: (RouteKey | undefined)[] = [undefined, "news", "columns", "reports", "foreign", "archive", "about", "imprint", "subscribe"];
+    const keys: (RouteKey | undefined)[] = [undefined, "news", "columns", "reports", "foreign", "archive", "about", "imprint", "subscribe", "contact"];
     const [cats, tags] = await Promise.all([getCategories(), getTags()]);
     const parts = keys.map((k) => urlEntry(staticUrls(k)));
     for (const c of cats) parts.push(urlEntry(Object.fromEntries(locales.map((l) => [l, abs(href(l, "category", c.slug[l]))]))));
     for (const t of tags) parts.push(urlEntry(staticUrls("tag", t.slug)));
+    for (const doc of LEGAL_DOCS) parts.push(urlEntry(Object.fromEntries(locales.map((l) => [l, abs(href(l, "legal", LEGAL_SLUG[doc][l]))]))));
     return new Response(wrap(parts.join("\n")), { headers: xmlHeaders() });
   }
 

@@ -41,7 +41,7 @@ export function mapCategory(r: any): Category {
     slug[t.locale] = t.slug;
     name[t.locale] = t.name;
   }
-  return { id: r.id, theme: r.theme, sort: r.sort, slug, name };
+  return { id: r.id, theme: r.theme, sort: r.sort, slug, name, parent: r.parent_id ?? null, inMenu: r.in_menu ?? false };
 }
 
 export function mapPost(r: any): Post {
@@ -132,7 +132,9 @@ export const dbRepo: Repo = {
   },
 
   async categories() {
-    const { data, error } = await anonClient().from("categories").select(CAT).order("sort");
+    // parent_id/in_menu şemaya sonradan eklendi; sütunlar yoksa (SQL henüz çalıştırılmadı) eski seçime düşülür.
+    let { data, error }: { data: any[] | null; error: any } = await anonClient().from("categories").select(`${CAT},parent_id,in_menu`).order("sort");
+    if (error?.code === "42703") ({ data, error } = await anonClient().from("categories").select(CAT).order("sort"));
     if (error) throw error;
     return (data ?? []).map(mapCategory);
   },

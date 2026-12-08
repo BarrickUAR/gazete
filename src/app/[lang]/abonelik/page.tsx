@@ -36,7 +36,7 @@ export default async function Subscribe({ params }: PageProps<"/[lang]/abonelik"
         <div className="mt-10 grid gap-14 lg:grid-cols-12">
           <div className="lg:col-span-5">
             <p className="font-mono text-[11.5px] uppercase tracking-[0.14em] text-accent">■ {d.subscribe.trial}</p>
-            <h1 className="mt-5 font-display text-[50px] font-medium italic leading-[0.95] tracking-[-0.02em] text-head sm:text-[76px]">{d.subscribe.title}</h1>
+            <h1 className="mt-5 font-display text-[36px] font-medium italic leading-[0.95] tracking-[-0.02em] text-head sm:text-[54px]">{d.subscribe.title}</h1>
             <p className="pretty mt-6 max-w-[42ch] text-[18px] leading-[1.6] text-fg-2">{d.subscribe.lead}</p>
             <ul className="mt-10 border-t border-line-2">
               {d.subscribe.includes.map((i) => (

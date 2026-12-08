@@ -38,7 +38,7 @@ type Row = {
 };
 
 export default async function Comments({ searchParams }: PageProps<"/yonetim/yorumlar">) {
-  await requireStaff("editor", "/yonetim/yorumlar");
+  await requireStaff("comments.moderate", "/yonetim/yorumlar");
   const sp = await searchParams;
   const q = Q.parse({ durum: one(sp.durum) ?? "all", q: one(sp.q) ?? "", yazi: one(sp.yazi) || undefined, uye: one(sp.uye) || undefined, s: one(sp.s) ?? 1 });
   const f: Filter = q.durum;
@@ -67,7 +67,7 @@ export default async function Comments({ searchParams }: PageProps<"/yonetim/yor
     return (
       <>
         <PageHead title="Yorumlar" />
-        <p className="rounded-lg border border-line bg-bg-2 px-5 py-6 text-[14px] text-fg-2">
+        <p className="rounded-lg border border-line bg-bg-2 px-5 py-6 text-[15px] text-fg-2">
           Yorum tabloları veritabanında henüz yok. <code className="rounded bg-bg-3 px-1">supabase/schema.sql</code> dosyasını Supabase SQL Editor&apos;de yeniden çalıştırın.
         </p>
       </>
@@ -102,7 +102,7 @@ export default async function Comments({ searchParams }: PageProps<"/yonetim/yor
     <>
       <PageHead title="Yorumlar" sub={`Toplam ${total ?? 0} · son 24 saat ${day ?? 0} · gizlenen ${hidden ?? 0}. Gizlenen yorum sitede görünmez; silinen yorum yanıtlarıyla birlikte kalıcı olarak gider.`} />
       <Flash sp={sp} />
-      <nav className="mb-3 flex flex-wrap gap-1 text-[13.5px]" aria-label="Durum filtresi">
+      <nav className="mb-3 flex flex-wrap gap-1 text-[14.5px]" aria-label="Durum filtresi">
         {(Object.keys(FILTERS) as Filter[]).map((k) => (
           <Link key={k} href={link({ durum: k, s: undefined })} className={`rounded px-3 py-1.5 ${f === k ? "bg-fg text-bg" : "text-fg-3 hover:text-fg"}`}>
             {FILTERS[k]}
@@ -118,7 +118,7 @@ export default async function Comments({ searchParams }: PageProps<"/yonetim/yor
         <button className={btn.secondary}>Ara</button>
       </form>
       {(q.yazi || q.uye || q.q) && (
-        <p className="mb-4 flex flex-wrap items-center gap-2 text-[13px] text-fg-3">
+        <p className="mb-4 flex flex-wrap items-center gap-2 text-[14px] text-fg-3">
           Süzgeç:
           {q.yazi && (
             <span className="rounded bg-bg-3 px-2 py-0.5">
@@ -153,11 +153,11 @@ export default async function Comments({ searchParams }: PageProps<"/yonetim/yor
                   <div className="min-w-0">
                     <p className="font-medium">
                       <Link href={`/yonetim/uyeler/${r.user_id}`} className="hover:text-accent">{name}</Link>
-                      {p && p.role !== "subscriber" && <span className="ms-2 rounded bg-bg-3 px-1.5 py-0.5 text-[12px] font-normal text-fg-3">Ekip</span>}
-                      {r.parent_id && <span className="ms-2 rounded bg-bg-3 px-1.5 py-0.5 text-[12px] font-normal text-fg-3">Yanıt</span>}
-                      {r.status === "hidden" && <span className="ms-2 rounded border border-[#e7b4b4] px-1.5 py-0.5 text-[12px] font-normal text-[#a42828]">Gizli</span>}
+                      {p && p.role !== "subscriber" && <span className="ms-2 rounded bg-bg-3 px-1.5 py-0.5 text-[13px] font-normal text-fg-3">Ekip</span>}
+                      {r.parent_id && <span className="ms-2 rounded bg-bg-3 px-1.5 py-0.5 text-[13px] font-normal text-fg-3">Yanıt</span>}
+                      {r.status === "hidden" && <span className="ms-2 rounded border border-[#e7b4b4] px-1.5 py-0.5 text-[13px] font-normal text-[#a42828]">Gizli</span>}
                     </p>
-                    <p className="text-[13px] text-muted">
+                    <p className="text-[14px] text-muted">
                       <span className="tnum">{fmtAdminDate(r.created_at)}</span>
                       {l && (
                         <>
@@ -184,14 +184,14 @@ export default async function Comments({ searchParams }: PageProps<"/yonetim/yor
                   </VForm>
                 </div>
               </div>
-              <p dir="auto" className="mt-3 whitespace-pre-wrap break-words text-[14.5px] leading-[1.6] text-fg-2">{r.body}</p>
+              <p dir="auto" className="mt-3 whitespace-pre-wrap break-words text-[15.5px] leading-[1.6] text-fg-2">{r.body}</p>
             </li>
           );
         })}
       </ul>
-      {rows.length === 0 && <p className="rounded-lg border border-line bg-bg-2 py-12 text-center text-[14px] text-muted">Yorum yok.</p>}
+      {rows.length === 0 && <p className="rounded-lg border border-line bg-bg-2 py-12 text-center text-[15px] text-muted">Yorum yok.</p>}
       {pages > 1 && (
-        <div className="mt-4 flex items-center justify-between text-[14px]">
+        <div className="mt-4 flex items-center justify-between text-[15px]">
           {q.s > 1 ? <Link href={link({ s: q.s - 1 })} className={btn.secondary}>Önceki</Link> : <span />}
           <span className="text-muted tnum">{q.s} / {pages}</span>
           {q.s < pages ? <Link href={link({ s: q.s + 1 })} className={btn.secondary}>Sonraki</Link> : <span />}

@@ -12,6 +12,7 @@ import { browserClient } from "@/lib/supabase/browser";
 import { Icon, Ico, itemV, labelClass, Popover, triggerClass } from "./header/popover";
 import { A } from "@/components/a";
 import { initials } from "@/lib/initials";
+import { SiteBell } from "./notifications/site-bell";
 
 type Sub = { status: SubscriptionRow["status"]; plan: "monthly" | "yearly"; trial_end: string | null; current_period_end: string | null; cancel_at_period_end: boolean };
 type Info = { id: string; name: string; email: string; role: string; avatar?: string | null; sub: Sub | null };
@@ -236,7 +237,7 @@ function Dropdown({ info, lang, foreign }: { info: Info; lang: Locale; foreign: 
   const { busy, run } = useSignOut(lang);
   const st = status(info, lang);
   const list = items(info, lang, run, st.subscribed);
-  const first = info.name.split(/s+/)[0];
+  const first = info.name.split(/\s+/)[0];
 
   return (
     <Popover
@@ -313,7 +314,13 @@ function Dropdown({ info, lang, foreign }: { info: Info; lang: Locale; foreign: 
 /** Masaüstü/tablet başlığı için hesap alanı. */
 export function AccountMenu({ lang, foreign = false }: { lang: Locale; foreign?: boolean }) {
   const s = useAccount();
-  if (s && s !== "out") return <Dropdown info={s} lang={lang} foreign={foreign} />;
+  if (s && s !== "out")
+    return (
+      <div className="flex items-center gap-1">
+        <SiteBell lang={lang} foreign={foreign} />
+        <Dropdown info={s} lang={lang} foreign={foreign} />
+      </div>
+    );
   return <SignedOut lang={lang} foreign={foreign} hidden={s === undefined} />;
 }
 

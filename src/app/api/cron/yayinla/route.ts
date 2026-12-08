@@ -3,6 +3,7 @@
 // site önbelleği tazelenir ve sosyal paylaşım kuyruğu doldurulur. Ayrıca Supabase ücretsiz planının uyumasını önler.
 import { revalidatePath, revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
+import { notifyUsers, postInfo, pruneNotifications } from "@/lib/notify";
 import { CONTENT_TAG, hasSupabase, serviceClient } from "@/lib/supabase/clients";
 
 export const dynamic = "force-dynamic";
@@ -37,6 +38,12 @@ async function run(req: Request) {
       { onConflict: "post_id,network", ignoreDuplicates: true },
     );
   }
+  for (const p of due) {
+    const info = await postInfo(p.id);
+    await notifyUsers([info.createdBy], { kind: "post.published", title: `“${info.title}” yayına girdi`, body: "Zamanlanmış yazınız planlandığı saatte yayınlandı.", href: `/yonetim/yazilar/${p.id}`, entity: "posts", entityId: p.id });
+  }
+  // Günde bir kez yeter ama her dakika çağrılır: ucuz (indeksli) silme.
+  if (new Date().getUTCMinutes() === 7) await pruneNotifications();
   if (due.length) {
     revalidateTag(CONTENT_TAG, { expire: 0 });
     revalidatePath("/[lang]", "layout");

@@ -48,11 +48,11 @@ export default async function Brand() {
         <div className="grid gap-4 md:grid-cols-3">
           <figure className="grid place-items-center rounded-lg border border-line bg-white p-10">
             <Wordmark className="text-[22px] font-semibold text-[#1b1d22]" />
-            <figcaption className="mt-4 text-[12.5px] text-[#6b6f78]">Ana logo · açık zemin</figcaption>
+            <figcaption className="mt-4 text-[13.5px] text-[#6b6f78]">Ana logo · açık zemin</figcaption>
           </figure>
           <figure className="grid place-items-center rounded-lg bg-[#0f2440] p-10">
             <Wordmark className="text-[22px] font-semibold text-white" markBg="#ffffff" markFg="#0f2440" />
-            <figcaption className="mt-4 text-[12.5px] text-white/70">Koyu zemin</figcaption>
+            <figcaption className="mt-4 text-[13.5px] text-white/70">Koyu zemin</figcaption>
           </figure>
           <figure className="grid place-items-center rounded-lg border border-line bg-bg-2 p-10">
             <div className="flex items-end gap-4">
@@ -60,25 +60,25 @@ export default async function Brand() {
               <Monogram size={32} />
               <Monogram size={16} />
             </div>
-            <figcaption className="mt-4 text-[12.5px] text-muted">Monogram · 64 / 32 / 16 px</figcaption>
+            <figcaption className="mt-4 text-[13.5px] text-muted">Monogram · 64 / 32 / 16 px</figcaption>
           </figure>
         </div>
-        <p className="mt-3 text-[13.5px] text-fg-3">
-          Monogram iç içe iki “C” ve Türkçe “Ç” çengelinden oluşur. Dosya: <code className="font-mono text-[12.5px]">public/icon.svg</code>.
+        <p className="mt-3 text-[14.5px] text-fg-3">
+          Monogram iç içe iki “C” ve Türkçe “Ç” çengelinden oluşur. Dosya: <code className="font-mono text-[13.5px]">public/icon.svg</code>.
         </p>
       </section>
 
       <section className="mb-10">
         <h2 className="mb-4 text-[16px] font-semibold">2 · Renkler</h2>
-        <p className="mb-4 text-[13.5px] text-fg-3">Ana renkler mavi ve beyaz; ek renkler lacivert, kırmızı ve krem. Mürekkep metin rengidir.</p>
+        <p className="mb-4 text-[14.5px] text-fg-3">Ana renkler mavi ve beyaz; ek renkler lacivert, kırmızı ve krem. Mürekkep metin rengidir.</p>
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {COLORS.map((c) => (
             <li key={c.hex} className="overflow-hidden rounded-lg border border-line bg-bg-2">
-              <div className="flex h-24 items-end p-3 text-[13px] font-semibold" style={{ background: c.hex, color: c.fg }}>
+              <div className="flex h-24 items-end p-3 text-[14px] font-semibold" style={{ background: c.hex, color: c.fg }}>
                 {c.name}
               </div>
-              <div className="p-3 text-[13px]">
-                <p className="font-mono text-[12.5px]">
+              <div className="p-3 text-[14px]">
+                <p className="font-mono text-[13.5px]">
                   {c.hex.toUpperCase()} · <span className="text-muted">var({c.token})</span>
                 </p>
                 <p className="mt-1 text-fg-3">{c.role}</p>
@@ -94,8 +94,8 @@ export default async function Brand() {
           {TYPE.map((t) => (
             <li key={t.name} className="grid gap-2 p-4 md:grid-cols-[260px_1fr] md:items-center">
               <div>
-                <p className="text-[14px] font-semibold">{t.name}</p>
-                <p className="text-[12.5px] text-muted">{t.use}</p>
+                <p className="text-[15px] font-semibold">{t.name}</p>
+                <p className="text-[13.5px] text-muted">{t.use}</p>
               </div>
               <p dir={t.dir} className={`text-[28px] leading-tight ${t.cls}`} style={t.dir ? { fontFamily: "var(--f-naskh), serif" } : undefined}>
                 {t.sample}
@@ -109,14 +109,14 @@ export default async function Brand() {
         <h2 className="mb-4 text-[16px] font-semibold">4 · İki tasarım dili</h2>
         <div className="grid gap-4 md:grid-cols-2">
           <div className="rounded-lg bg-[#0c0c0b] p-6 text-[#ece7df]">
-            <p className="text-[11.5px] font-semibold uppercase tracking-[0.14em] text-[#d23a2f]">Genel site</p>
+            <p className="text-[12.5px] font-semibold uppercase tracking-[0.14em] text-[#d23a2f]">Genel site</p>
             <p className={`mt-2 text-[26px] leading-tight ${bod.className}`}>Muhabir dosyası</p>
-            <p className="mt-2 text-[13.5px] text-[#bdb7ad]">Koyu zemin, Bodoni başlık, Plex gövde. Haber, köşe yazısı, rapor, arşiv.</p>
+            <p className="mt-2 text-[14.5px] text-[#bdb7ad]">Koyu zemin, Bodoni başlık, Plex gövde. Haber, köşe yazısı, rapor, arşiv.</p>
           </div>
           <div className="rounded-lg border border-[#ddd6c9] bg-[#f7f4ee] p-6 text-[#1b1d22]">
-            <p className="text-[11.5px] font-semibold uppercase tracking-[0.14em] text-[#c4262e]">Dış Haberler</p>
+            <p className="text-[12.5px] font-semibold uppercase tracking-[0.14em] text-[#c4262e]">Dış Haberler</p>
             <p className={`mt-2 text-[26px] leading-tight text-[#0f2440] ${cas.className}`}>Analiz dergisi</p>
-            <p className="mt-2 text-[13.5px] text-[#4a4d55]">Krem zemin, lacivert Caslon başlık, kırmızı vurgu. Kategori “Dış Haberler” ise otomatik uygulanır.</p>
+            <p className="mt-2 text-[14.5px] text-[#4a4d55]">Krem zemin, lacivert Caslon başlık, kırmızı vurgu. Kategori “Dış Haberler” ise otomatik uygulanır.</p>
           </div>
         </div>
       </section>
@@ -125,7 +125,7 @@ export default async function Brand() {
         <h2 className="mb-4 text-[16px] font-semibold">5 · Yapılmaması gerekenler</h2>
         <ul className="grid gap-2 sm:grid-cols-2">
           {DONT.map((d) => (
-            <li key={d} className="rounded-md border border-line bg-bg-2 px-4 py-3 text-[13.5px]">
+            <li key={d} className="rounded-md border border-line bg-bg-2 px-4 py-3 text-[14.5px]">
               <span className="me-2 font-semibold text-[#a42828]">✕</span>
               {d}
             </li>

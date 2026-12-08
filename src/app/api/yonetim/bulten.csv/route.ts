@@ -12,7 +12,7 @@ const cell = (v: string) => {
 
 export async function GET() {
   try {
-    await assertStaff("editor");
+    await assertStaff("subscribers.view");
   } catch {
     return NextResponse.json({ error: "forbidden" }, { status: 403 });
   }

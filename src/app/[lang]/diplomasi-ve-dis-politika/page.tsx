@@ -4,7 +4,9 @@ import { getDict } from "@/i18n/dict";
 import { href } from "@/i18n/routes";
 import { Shell } from "@/components/shell";
 import { Counts, Cover, Empty, JsonLd } from "@/components/ui";
-import { listPosts } from "@/lib/data";
+import { getCategories, listPosts } from "@/lib/data";
+import { SectionChips } from "@/components/section-chips";
+import { DEFAULT_CATEGORIES, FOREIGN_ROOT } from "@/lib/menu-defaults";
 import { pageMeta } from "@/lib/seo";
 import { abs, fmtDate, langFrom, postHref, staticAlternates } from "@/lib/site";
 import type { Tag } from "@/lib/types";
@@ -13,16 +15,19 @@ import { A } from "@/components/a";
 
 export const revalidate = 300;
 
-export async function generateMetadata({ params }: PageProps<"/[lang]/dis-haberler">): Promise<Metadata> {
+export async function generateMetadata({ params }: PageProps<"/[lang]/diplomasi-ve-dis-politika">): Promise<Metadata> {
   const lang = await langFrom(params);
   const d = getDict(lang);
   return pageMeta(lang, { title: d.foreign.title, description: d.foreign.issueOf, alternates: staticAlternates("foreign") });
 }
 
-export default async function Foreign({ params }: PageProps<"/[lang]/dis-haberler">) {
+export default async function Foreign({ params }: PageProps<"/[lang]/diplomasi-ve-dis-politika">) {
   const lang = await langFrom(params);
   const d = getDict(lang);
-  const posts = await listPosts(lang, { theme: "foreign", limit: 40 });
+  const [posts, cats] = await Promise.all([listPosts(lang, { theme: "foreign", limit: 40 }), getCategories().catch(() => [])]);
+  // Alt başlıklar veritabanından; şema henüz güncellenmediyse varsayılan yapı.
+  const all = cats.some((c) => c.parent) ? cats : DEFAULT_CATEGORIES;
+  const root = all.find((c) => c.theme === "foreign" && !c.parent) ?? all.find((c) => c.id === FOREIGN_ROOT)!;
   const [lead, feature, ...rest] = posts;
   const toc = rest.filter((p) => p.type !== "rapor").slice(0, 8);
   const dossiers = posts.filter((p) => p.type === "rapor");
@@ -51,7 +56,8 @@ export default async function Foreign({ params }: PageProps<"/[lang]/dis-haberle
       <JsonLd data={ld} />
       {!lead ? (
         <div className="mx-auto max-w-[1240px] px-5 py-24 lg:px-8">
-          <h1 className="font-display text-[56px] leading-none text-head">{d.foreign.title}</h1>
+          <h1 className="font-display text-[32px] leading-tight text-head sm:text-[40px]">{d.foreign.title}</h1>
+          <SectionChips lang={lang} parent={root} all={all} current={root.id} className="mt-6" />
           <div className="mt-10">
             <Empty>{d.common.empty}</Empty>
           </div>
@@ -62,9 +68,10 @@ export default async function Foreign({ params }: PageProps<"/[lang]/dis-haberle
           <section className="bg-navy text-white">
             <div className="mx-auto max-w-[1240px] px-5 lg:px-8">
               <div className="flex flex-wrap items-baseline justify-between gap-3 border-t border-white/15 pt-6">
-                <h1 className="font-display text-[40px] leading-none sm:text-[52px]">{d.foreign.title}</h1>
+                <h1 className="font-display text-[28px] leading-tight sm:text-[36px]">{d.foreign.title}</h1>
                 <p className="font-ui text-[13px] text-white/55">{d.foreign.issueOf}</p>
               </div>
+              <SectionChips lang={lang} parent={root} all={all} current={root.id} foreign className="mt-5" />
             </div>
             <div className="mx-auto grid max-w-[1240px] gap-10 px-5 pb-16 pt-10 lg:grid-cols-12 lg:px-8 lg:pb-20 lg:pt-12">
               <div className="flex flex-col lg:col-span-7">
@@ -73,7 +80,7 @@ export default async function Foreign({ params }: PageProps<"/[lang]/dis-haberle
                   {d.foreign.cover} · {d.type[lead.type]}
                   {lead.isPremium && <span className="ms-3 bg-crimson px-1.5 py-px text-[10.5px] text-white">{d.common.premium}</span>}
                 </Caps>
-                <h2 className="balance mt-6 font-display text-[48px] leading-[1.02] sm:text-[72px] lg:text-[84px]">
+                <h2 className="balance mt-6 font-display text-[36px] leading-[1.02] sm:text-[50px] lg:text-[58px]">
                   <A href={postHref(lang, lead)} className="hover:text-white/85">{lead.t.title}</A>
                 </h2>
                 <p className="pretty mt-7 max-w-[46ch] font-body text-[19px] italic leading-[1.55] text-white/80">{lead.t.dek}</p>
@@ -105,7 +112,7 @@ export default async function Foreign({ params }: PageProps<"/[lang]/dis-haberle
           {toc.length > 0 && (
             <section className="mx-auto max-w-[1240px] px-5 py-16 lg:px-8 lg:py-20">
               <div className="flex items-end justify-between border-b-2 border-navy pb-4">
-                <h2 className="font-display text-[44px] leading-none text-head sm:text-[56px]">{d.foreign.inThisIssue}</h2>
+                <h2 className="font-display text-[32px] leading-none text-head sm:text-[40px]">{d.foreign.inThisIssue}</h2>
                 <A href={`${href(lang, "archive")}?cat=${encodeURIComponent(lead.category.slug[lang])}`} className="font-ui text-[13px] font-semibold text-crimson hover:underline">
                   {d.common.allPosts} <span aria-hidden className="inline-block rtl:-scale-x-100">→</span>
                 </A>
@@ -139,7 +146,7 @@ export default async function Foreign({ params }: PageProps<"/[lang]/dis-haberle
                   <Caps className="text-crimson">
                     {d.type[feature.type]} · {feature.t.place || feature.t.kicker || fmtDate(lang, feature.publishedAt, "short")}
                   </Caps>
-                  <p className="balance mt-4 font-display text-[38px] leading-[1.06] text-head group-hover:underline sm:text-[48px]">{feature.t.title}</p>
+                  <p className="balance mt-4 font-display text-[38px] leading-[1.06] text-head group-hover:underline sm:text-[36px]">{feature.t.title}</p>
                   <p className="pretty mt-5 font-body text-[17px] italic leading-[1.55] text-fg-3">{feature.t.dek}</p>
                 </div>
               </A>
@@ -207,7 +214,7 @@ export default async function Foreign({ params }: PageProps<"/[lang]/dis-haberle
               </div>
               <div className="md:col-span-8">
                 <Caps className="text-[#ff8a8f]">{d.nav.about}</Caps>
-                <p className="mt-4 font-display text-[46px] leading-none sm:text-[58px]">Çetiner Çetin</p>
+                <p className="mt-4 font-display text-[34px] leading-none sm:text-[42px]">Çetiner Çetin</p>
                 <p className="mt-3 font-ui text-[14px] text-white/60">{lead.author.role[lang]} · Habertürk</p>
                 <A href={href(lang, "about")} className="mt-8 inline-flex items-center gap-2 border-b border-white/40 pb-1 font-ui text-[14px] font-semibold hover:border-white">
                   {d.nav.about} <span aria-hidden className="inline-block rtl:-scale-x-100">→</span>

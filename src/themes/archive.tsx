@@ -91,7 +91,7 @@ export function ArchiveFrame({
       <Container className="pb-24 pt-10">
         <Breadcrumbs items={crumbs} />
         <header className="mt-8 grid gap-6 border-b border-line-2 pb-10 lg:grid-cols-12">
-          <h1 className="font-display text-[48px] font-medium italic leading-[0.95] tracking-[-0.02em] text-head sm:text-[76px] lg:col-span-8">{title}</h1>
+          <h1 className="font-display text-[36px] font-medium italic leading-[0.95] tracking-[-0.02em] text-head sm:text-[54px] lg:col-span-8">{title}</h1>
           {intro && <p className="pretty self-end text-[16.5px] leading-[1.6] text-fg-3 lg:col-span-4">{intro}</p>}
         </header>
         <div className="mt-10 grid gap-12 lg:grid-cols-12">

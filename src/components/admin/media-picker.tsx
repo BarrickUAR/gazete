@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { uploadMedia } from "@/app/actions/media";
 import { prepareImage } from "@/lib/image-prep";
+import { thumbUrl } from "@/lib/media-url";
 import { btn, input, label } from "./ui";
 
 export type MediaItem = { id: string; url: string; alt: string; caption?: string | null; credit?: string | null };
@@ -30,6 +31,7 @@ export function UploadForm({ onDone, accept = "image/jpeg,image/png,image/webp,i
         setBusy(false);
         return setErr("Dosya küçültüldükten sonra da 8 MB'tan büyük.");
       }
+      for (const v of p.variants) fd.append("variant", v.file);
       if (p.note) setInfo(`Optimize edildi: ${p.note}`);
     }
     const r = await uploadMedia(fd);
@@ -42,7 +44,7 @@ export function UploadForm({ onDone, accept = "image/jpeg,image/png,image/webp,i
     <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
       <label className="sm:col-span-2">
         <span className={label}>Dosya (en fazla 8 MB)</span>
-        <input name="file" type="file" accept={accept} required className="block w-full text-[13.5px] file:me-3 file:rounded-md file:border file:border-line-2 file:bg-bg-2 file:px-3 file:py-1.5" />
+        <input name="file" type="file" accept={accept} required className="block w-full text-[14.5px] file:me-3 file:rounded-md file:border file:border-line-2 file:bg-bg-2 file:px-3 file:py-1.5" />
       </label>
       <label className="sm:col-span-2">
         <span className={label}>Alt metin (görme engelli okurlar ve SEO için; görseli tarif edin)</span>
@@ -58,8 +60,8 @@ export function UploadForm({ onDone, accept = "image/jpeg,image/png,image/webp,i
       </label>
       <div className="flex items-center gap-3 sm:col-span-2">
         <button className={btn.primary} disabled={busy}>{busy ? "Yükleniyor…" : "Yükle"}</button>
-        {err && <p role="alert" className="text-[13px] text-[#a42828]">{err}</p>}
-        {info && !err && <p role="status" className="text-[13px] text-muted">{info}</p>}
+        {err && <p role="alert" className="text-[14px] text-[#a42828]">{err}</p>}
+        {info && !err && <p role="status" className="text-[14px] text-muted">{info}</p>}
       </div>
     </form>
   );
@@ -96,16 +98,16 @@ export function MediaPicker({ open, onClose, onPick, library }: { open: boolean;
                   }}
                   className="group block w-full overflow-hidden rounded-md border border-line text-start hover:border-accent"
                 >
-                  <img src={m.url} alt="" loading="lazy" className="aspect-[4/3] w-full object-cover" />
-                  <span className="block truncate px-2 py-1.5 text-[12px] text-fg-3">{m.alt || "(alt metin yok)"}</span>
+                  <img src={thumbUrl(m.url)} alt="" loading="lazy" decoding="async" className="aspect-[4/3] w-full object-cover" />
+                  <span className="block truncate px-2 py-1.5 text-[13px] text-fg-3">{m.alt || "(alt metin yok)"}</span>
                 </button>
               </li>
             ))}
           </ul>
-          {shown.length === 0 && <p className="py-8 text-center text-[14px] text-muted">Görsel yok.</p>}
+          {shown.length === 0 && <p className="py-8 text-center text-[15px] text-muted">Görsel yok.</p>}
         </div>
         <div className="rounded-md border border-line p-3">
-          <p className="mb-3 text-[13px] font-semibold">Yeni yükle</p>
+          <p className="mb-3 text-[14px] font-semibold">Yeni yükle</p>
           <UploadForm
             onDone={(m) => {
               setItems((x) => [m, ...x]);

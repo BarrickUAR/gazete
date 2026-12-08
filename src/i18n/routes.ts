@@ -8,7 +8,7 @@ export const segments = {
   column: { tr: "kose-yazisi", en: "column" },
   reports: { tr: "raporlar", en: "reports" },
   report: { tr: "rapor", en: "report" },
-  foreign: { tr: "dis-haberler", en: "world" },
+  foreign: { tr: "diplomasi-ve-dis-politika", en: "diplomacy" },
   archive: { tr: "arsiv", en: "archive" },
   about: { tr: "kimdir", en: "about" },
   imprint: { tr: "kunye", en: "masthead" },
@@ -21,6 +21,8 @@ export const segments = {
   preview: { tr: "onizleme", en: "preview" },
   forgot: { tr: "sifremi-unuttum", en: "forgot-password" },
   newPassword: { tr: "yeni-sifre", en: "new-password" },
+  contact: { tr: "iletisim", en: "contact" },
+  legal: { tr: "yasal", en: "legal" },
 } as const;
 
 export type RouteKey = keyof typeof segments;

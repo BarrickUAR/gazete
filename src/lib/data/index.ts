@@ -35,7 +35,7 @@ export async function getTagBySlug(slug: string) {
 }
 
 export async function getForeignCategory() {
-  return (await getCategories()).find((c) => c.theme === "foreign") ?? null;
+  return (await getCategories()).find((c) => c.theme === "foreign" && !c.parent) ?? null;
 }
 
 export async function searchPosts(lang: Locale, q: Parameters<Repo["search"]>[1]) {

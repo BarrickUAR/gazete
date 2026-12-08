@@ -3,7 +3,7 @@ import type { Locale } from "./config";
 const tr = {
   siteName: "Çetiner Çetin",
   tagline: "Dış politika, güvenlik ve Türkiye gündemi",
-  nav: { home: "Anasayfa", foreign: "Dış Haberler", news: "Haberler", columns: "Köşe Yazıları", reports: "Raporlar", archive: "Arşiv", about: "Kimdir", imprint: "Künye", subscribe: "Abone ol", login: "Giriş", account: "Hesabım", logout: "Çıkış" },
+  nav: { home: "Anasayfa", foreign: "Diplomasi ve Dış Politika", news: "Haberler", columns: "Köşe Yazıları", reports: "Raporlar", archive: "Arşiv", about: "Kimdir", imprint: "Künye", subscribe: "Abone ol", login: "Giriş", account: "Hesabım", logout: "Çıkış" },
   type: { haber: "Haber", kose: "Köşe Yazısı", rapor: "Rapor" },
   typePlural: { haber: "Haberler", kose: "Köşe Yazıları", rapor: "Raporlar" },
   common: {
@@ -15,8 +15,8 @@ const tr = {
     downloadPdf: "PDF olarak indir", print: "Yazdır", translationMissing: "Bu içerik bu dilde henüz yayımlanmadı.",
     breaking: "Son yazı", premium: "Abonelere özel", free: "Herkese açık", home: "Anasayfa",
   },
-  home: { lead: "Manşet", columns: "Köşe Yazıları", foreign: "Dış Haberler", reports: "Raporlar", news: "Haberler", notebook: "Muhabir defteri", map: "Haritada", dossiers: "Dosyalar", newsletter: "Pazartesi Notları", newsletterText: "Haftanın dış politika gündemi, her pazartesi sabahı e-postanızda." },
-  foreign: { title: "Dış Haberler", cover: "Kapak", inThisIssue: "Bu sayıda", issueOf: "Dünya gündemi ve Türkiye'nin dış politikası", more: "Daha fazla" },
+  home: { lead: "Manşet", columns: "Köşe Yazıları", foreign: "Diplomasi ve Dış Politika", reports: "Raporlar", news: "Haberler", notebook: "Muhabir defteri", map: "Haritada", dossiers: "Dosyalar", newsletter: "Pazartesi Notları", newsletterText: "Haftanın dış politika gündemi, her pazartesi sabahı e-postanızda." },
+  foreign: { title: "Diplomasi ve Dış Politika", cover: "Kapak", inThisIssue: "Bu sayıda", issueOf: "Dünya gündemi ve Türkiye'nin dış politikası", more: "Daha fazla" },
   paywall: {
     title: "Bu yazının devamı abonelere özel",
     text: "İlk 3 ay ücretsiz. İstediğiniz an iptal edebilirsiniz.",
@@ -73,7 +73,7 @@ const tr = {
   },
   imprint: { title: "Künye" },
   notFound: { title: "Sayfa bulunamadı", text: "Aradığınız sayfa taşınmış ya da kaldırılmış olabilir.", back: "Anasayfaya dön" },
-  footer: { rights: "Tüm hakları saklıdır.", privacy: "Gizlilik", terms: "Kullanım koşulları", rss: "RSS" },
+  footer: { rights: "Tüm hakları saklıdır.", privacy: "Gizlilik", terms: "Kullanım koşulları", rss: "RSS", sections: "Bölümler", content: "İçerik", company: "Kurumsal", legal: "Yasal", social: "Sosyal medya", account: "Hesap", contact: "İletişim", legalNote: "Son güncelleme" },
 };
 
 export type Dict = typeof tr;
@@ -81,7 +81,7 @@ export type Dict = typeof tr;
 const en: Dict = {
   siteName: "Çetiner Çetin",
   tagline: "Foreign policy, security and Türkiye",
-  nav: { home: "Home", foreign: "World", news: "News", columns: "Columns", reports: "Reports", archive: "Archive", about: "About", imprint: "Masthead", subscribe: "Subscribe", login: "Log in", account: "Account", logout: "Log out" },
+  nav: { home: "Home", foreign: "Diplomacy & Foreign Policy", news: "News", columns: "Columns", reports: "Reports", archive: "Archive", about: "About", imprint: "Masthead", subscribe: "Subscribe", login: "Log in", account: "Account", logout: "Log out" },
   type: { haber: "News", kose: "Column", rapor: "Report" },
   typePlural: { haber: "News", kose: "Columns", rapor: "Reports" },
   common: {
@@ -93,8 +93,8 @@ const en: Dict = {
     downloadPdf: "Download PDF", print: "Print", translationMissing: "This piece is not yet available in this language.",
     breaking: "Latest", premium: "Subscribers only", free: "Free to read", home: "Home",
   },
-  home: { lead: "Top story", columns: "Columns", foreign: "World", reports: "Reports", news: "News", notebook: "Reporter's notebook", map: "On the map", dossiers: "Dossiers", newsletter: "Monday Notes", newsletterText: "The week's foreign-policy agenda, every Monday morning in your inbox." },
-  foreign: { title: "World", cover: "Cover", inThisIssue: "In this issue", issueOf: "World affairs and Türkiye's foreign policy", more: "More" },
+  home: { lead: "Top story", columns: "Columns", foreign: "Diplomacy & Foreign Policy", reports: "Reports", news: "News", notebook: "Reporter's notebook", map: "On the map", dossiers: "Dossiers", newsletter: "Monday Notes", newsletterText: "The week's foreign-policy agenda, every Monday morning in your inbox." },
+  foreign: { title: "Diplomacy & Foreign Policy", cover: "Cover", inThisIssue: "In this issue", issueOf: "World affairs and Türkiye's foreign policy", more: "More" },
   paywall: {
     title: "The rest of this piece is for subscribers",
     text: "First 3 months free. Cancel anytime.",
@@ -151,13 +151,13 @@ const en: Dict = {
   },
   imprint: { title: "Masthead" },
   notFound: { title: "Page not found", text: "The page you are looking for may have moved or been removed.", back: "Back to the homepage" },
-  footer: { rights: "All rights reserved.", privacy: "Privacy", terms: "Terms", rss: "RSS" },
+  footer: { rights: "All rights reserved.", privacy: "Privacy", terms: "Terms", rss: "RSS", sections: "Sections", content: "Content", company: "Publication", legal: "Legal", social: "Social media", account: "Account", contact: "Contact", legalNote: "Last updated" },
 };
 
 const ar: Dict = {
   siteName: "Çetiner Çetin",
   tagline: "السياسة الخارجية والأمن وتركيا",
-  nav: { home: "الرئيسية", foreign: "الأخبار الدولية", news: "الأخبار", columns: "المقالات", reports: "التقارير", archive: "الأرشيف", about: "من هو", imprint: "هيئة التحرير", subscribe: "اشترك", login: "تسجيل الدخول", account: "حسابي", logout: "تسجيل الخروج" },
+  nav: { home: "الرئيسية", foreign: "الدبلوماسية والسياسة الخارجية", news: "الأخبار", columns: "المقالات", reports: "التقارير", archive: "الأرشيف", about: "من هو", imprint: "هيئة التحرير", subscribe: "اشترك", login: "تسجيل الدخول", account: "حسابي", logout: "تسجيل الخروج" },
   type: { haber: "خبر", kose: "مقال", rapor: "تقرير" },
   typePlural: { haber: "الأخبار", kose: "المقالات", rapor: "التقارير" },
   common: {
@@ -169,8 +169,8 @@ const ar: Dict = {
     downloadPdf: "تنزيل PDF", print: "طباعة", translationMissing: "هذه المادة غير متاحة بهذه اللغة بعد.",
     breaking: "الأحدث", premium: "للمشتركين فقط", free: "متاح للجميع", home: "الرئيسية",
   },
-  home: { lead: "العنوان الرئيسي", columns: "المقالات", foreign: "الأخبار الدولية", reports: "التقارير", news: "الأخبار", notebook: "دفتر المراسل", map: "على الخريطة", dossiers: "الملفات", newsletter: "ملاحظات الاثنين", newsletterText: "أجندة السياسة الخارجية للأسبوع، كل صباح اثنين في بريدك." },
-  foreign: { title: "الأخبار الدولية", cover: "الغلاف", inThisIssue: "في هذا العدد", issueOf: "الشؤون الدولية والسياسة الخارجية التركية", more: "المزيد" },
+  home: { lead: "العنوان الرئيسي", columns: "المقالات", foreign: "الدبلوماسية والسياسة الخارجية", reports: "التقارير", news: "الأخبار", notebook: "دفتر المراسل", map: "على الخريطة", dossiers: "الملفات", newsletter: "ملاحظات الاثنين", newsletterText: "أجندة السياسة الخارجية للأسبوع، كل صباح اثنين في بريدك." },
+  foreign: { title: "الدبلوماسية والسياسة الخارجية", cover: "الغلاف", inThisIssue: "في هذا العدد", issueOf: "الشؤون الدولية والسياسة الخارجية التركية", more: "المزيد" },
   paywall: {
     title: "تتمة هذه المادة متاحة للمشتركين",
     text: "الأشهر الثلاثة الأولى مجانًا. يمكنك الإلغاء في أي وقت.",
@@ -227,7 +227,7 @@ const ar: Dict = {
   },
   imprint: { title: "هيئة التحرير" },
   notFound: { title: "الصفحة غير موجودة", text: "ربما نُقلت الصفحة التي تبحث عنها أو حُذفت.", back: "العودة إلى الرئيسية" },
-  footer: { rights: "جميع الحقوق محفوظة.", privacy: "الخصوصية", terms: "شروط الاستخدام", rss: "RSS" },
+  footer: { rights: "جميع الحقوق محفوظة.", privacy: "الخصوصية", terms: "شروط الاستخدام", rss: "RSS", sections: "الأقسام", content: "المحتوى", company: "عن الموقع", legal: "قانوني", social: "وسائل التواصل", account: "الحساب", contact: "اتصل بنا", legalNote: "آخر تحديث" },
 };
 
 const dicts: Record<Locale, Dict> = { tr, en, ar };

@@ -3,6 +3,7 @@
 // Yalnız herkese açık alanlar döner (e-posta, kullanıcı kimliği dönmez; "mine" bayrağı oturumdan hesaplanır).
 import { NextResponse } from "next/server";
 import { currentUser, roleOf } from "@/lib/access";
+import { permsOf } from "@/lib/admin/perms";
 import { hasServiceRole, serviceClient } from "@/lib/supabase/clients";
 
 export const dynamic = "force-dynamic";
@@ -37,7 +38,7 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/etkilesim/[id]"
         name: byId.get(user.id)?.display_name?.trim() || String(user.user_metadata?.display_name ?? user.user_metadata?.full_name ?? "").trim() || (user.email ?? "").split("@")[0],
         avatar: byId.get(user.id)?.avatar_url ?? null,
         confirmed: Boolean(user.email_confirmed_at || user.confirmed_at),
-        editor: ["admin", "editor"].includes(roleOf(user)),
+        editor: permsOf(roleOf(user), user.app_metadata).includes("comments.moderate"),
       }
     : null;
 

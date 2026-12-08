@@ -2,14 +2,14 @@ import type { Metadata } from "next";
 import { z } from "zod";
 import { PageHead } from "@/components/admin/ui";
 import { PostEditor } from "@/components/admin/post-editor";
-import { can, requireStaff } from "@/lib/admin/auth";
+import { requireStaff } from "@/lib/admin/auth";
 import { mediaList, refData } from "@/lib/admin/data";
 
 export const metadata: Metadata = { title: "Yeni yazı" };
 export const dynamic = "force-dynamic";
 
 export default async function NewPost({ searchParams }: PageProps<"/yonetim/yazilar/yeni">) {
-  const { role } = await requireStaff("author");
+  const { perms } = await requireStaff("posts.write", "/yonetim/yazilar/yeni");
   const sp = await searchParams;
   const type = z.enum(["haber", "kose", "rapor"]).catch("haber").parse(Array.isArray(sp.tur) ? sp.tur[0] : sp.tur);
   const [refs, library] = await Promise.all([refData(), mediaList()]);
@@ -18,7 +18,7 @@ export default async function NewPost({ searchParams }: PageProps<"/yonetim/yazi
     <>
       <PageHead title="Yeni yazı" sub="Türkçe başlık ve metin zorunlu; İngilizce ve Arapça isteğe bağlı." />
       <PostEditor
-        isEditor={can(role, "editor")}
+        caps={{ publish: perms.includes("posts.publish"), remove: perms.includes("posts.delete") }}
         refs={refs}
         library={library}
         revisions={[]}

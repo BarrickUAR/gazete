@@ -34,7 +34,7 @@ export function ForeignArticle({ lang, post, related, premium }: { lang: Locale;
               {d.type[post.type]} · {post.t.kicker || post.t.place || post.category.name[lang]}
               {post.isPremium && <span className="ms-3 bg-crimson px-1.5 py-px text-[10.5px] text-white">{d.common.premium}</span>}
             </Caps>
-            <h1 className="balance mt-5 font-display text-[42px] leading-[1.04] sm:text-[62px] lg:text-[72px]">{post.t.title}</h1>
+            <h1 className="balance mt-5 font-display text-[42px] leading-[1.04] sm:text-[44px] lg:text-[50px]">{post.t.title}</h1>
             {post.t.dek && <p className="pretty mt-6 max-w-[48ch] font-body text-[19px] italic leading-[1.55] text-white/80">{post.t.dek}</p>}
             <div className="mt-auto pt-10">
               <Byline lang={lang} post={post} onDark />
@@ -79,7 +79,7 @@ export function ForeignArticle({ lang, post, related, premium }: { lang: Locale;
       {related.length > 0 && (
         <section className="mx-auto max-w-[1240px] px-5 pb-20 lg:px-8">
           <div className="flex items-end justify-between border-b-2 border-navy pb-4">
-            <h2 className="font-display text-[38px] leading-none text-head sm:text-[46px]">{d.foreign.inThisIssue}</h2>
+            <h2 className="font-display text-[38px] leading-none text-head sm:text-[34px]">{d.foreign.inThisIssue}</h2>
             <A href={href(lang, "foreign")} className="font-ui text-[13px] font-semibold text-crimson hover:underline">
               {d.foreign.more} <span aria-hidden className="inline-block rtl:-scale-x-100">→</span>
             </A>

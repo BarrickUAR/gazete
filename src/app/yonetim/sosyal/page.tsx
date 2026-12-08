@@ -35,7 +35,7 @@ type Row = {
 };
 
 export default async function Social({ searchParams }: PageProps<"/yonetim/sosyal">) {
-  await requireStaff("editor", "/yonetim/sosyal");
+  await requireStaff("social.manage", "/yonetim/sosyal");
   const sp = await searchParams;
   const st = typeof sp.durum === "string" && sp.durum in STATUS ? (sp.durum as keyof typeof STATUS) : null;
   const net = typeof sp.ag === "string" && sp.ag in NET ? (sp.ag as keyof typeof NET) : null;
@@ -86,23 +86,23 @@ export default async function Social({ searchParams }: PageProps<"/yonetim/sosya
           [`X bu ay (sınır ~${X_LIMIT})`, xMonth.count ?? 0],
         ].map(([k, v]) => (
           <div key={k as string} className="rounded-lg border border-line bg-bg-2 px-4 py-3">
-            <p className="text-[12.5px] text-muted">{k}</p>
+            <p className="text-[13.5px] text-muted">{k}</p>
             <p className="mt-1 text-[22px] font-semibold tnum">{v}</p>
           </div>
         ))}
-        <div className="rounded-lg border border-line bg-bg-2 px-4 py-3 text-[13px]">
-          <p className="text-[12.5px] text-muted">Bağlantılar</p>
+        <div className="rounded-lg border border-line bg-bg-2 px-4 py-3 text-[14px]">
+          <p className="text-[13.5px] text-muted">Bağlantılar</p>
           <p className="mt-1">X: {configured.x ? "bağlı" : <span className="text-[#a42828]">anahtar yok</span>}</p>
           <p>Instagram: {configured.instagram ? "bağlı" : <span className="text-[#a42828]">anahtar yok</span>}</p>
         </div>
       </div>
       {(!configured.x || !configured.instagram) && (
-        <p className="mb-6 rounded-md border border-[#f0d9a0] bg-[#fffaeb] px-4 py-3 text-[13.5px] text-[#7a5200]">
+        <p className="mb-6 rounded-md border border-[#f0d9a0] bg-[#fffaeb] px-4 py-3 text-[14.5px] text-[#7a5200]">
           Paylaşım işçisi için X geliştirici uygulaması ve Meta (Instagram Business) anahtarları henüz tanımlı değil. Anahtarlar eklenene kadar paylaşımlar kuyrukta bekler; hiçbir şey kaybolmaz.
         </p>
       )}
 
-      <nav className="mb-3 flex flex-wrap items-center gap-1 text-[13.5px]" aria-label="Süzgeç">
+      <nav className="mb-3 flex flex-wrap items-center gap-1 text-[14.5px]" aria-label="Süzgeç">
         <Link href={qs({ durum: null, sayfa: 1 })} className={`rounded px-3 py-1.5 ${!st ? "bg-fg text-bg" : "text-fg-3 hover:text-fg"}`}>
           Tümü
         </Link>
@@ -121,7 +121,7 @@ export default async function Social({ searchParams }: PageProps<"/yonetim/sosya
 
       <Card>
         <div className="-m-4 overflow-x-auto">
-          <table className="w-full text-[14px]">
+          <table className="w-full text-[15px]">
             <thead className="border-b border-line">
               <tr>
                 <th className={th}>Yazı</th>
@@ -143,15 +143,15 @@ export default async function Social({ searchParams }: PageProps<"/yonetim/sosya
                     ) : (
                       <span className="text-muted">{title(r)}</span>
                     )}
-                    {r.message && <p className="mt-1 line-clamp-2 text-[13px] text-fg-3">“{r.message}”</p>}
-                    {r.error && <p className="mt-1 text-[12.5px] text-[#a42828]">Hata: {r.error}</p>}
+                    {r.message && <p className="mt-1 line-clamp-2 text-[14px] text-fg-3">“{r.message}”</p>}
+                    {r.error && <p className="mt-1 text-[13.5px] text-[#a42828]">Hata: {r.error}</p>}
                   </td>
                   <td className={td}>{NET[r.network]}</td>
                   <td className={td}>
-                    <span className={`inline-block rounded px-1.5 py-0.5 text-[12px] font-medium ${TONE[r.status]}`}>{STATUS[r.status]}</span>
-                    {r.attempts > 0 && <p className="mt-1 text-[12px] text-muted tnum">{r.attempts} deneme</p>}
+                    <span className={`inline-block rounded px-1.5 py-0.5 text-[13px] font-medium ${TONE[r.status]}`}>{STATUS[r.status]}</span>
+                    {r.attempts > 0 && <p className="mt-1 text-[13px] text-muted tnum">{r.attempts} deneme</p>}
                   </td>
-                  <td className={`${td} whitespace-nowrap text-[13px] text-fg-3 tnum`}>
+                  <td className={`${td} whitespace-nowrap text-[14px] text-fg-3 tnum`}>
                     {fmtAdminDate(r.sent_at ?? r.created_at)}
                   </td>
                   <td className={`${td} w-[1%]`}>
@@ -164,7 +164,7 @@ export default async function Social({ searchParams }: PageProps<"/yonetim/sosya
                             <input type="hidden" name="intent" value="message" />
                             <input type="hidden" name="back" value={here} />
                             <label className="block">
-                              <span className="mb-1 block text-[12.5px] font-medium text-fg-3">Paylaşım metni (boşsa başlık + bağlantı)</span>
+                              <span className="mb-1 block text-[13.5px] font-medium text-fg-3">Paylaşım metni (boşsa başlık + bağlantı)</span>
                               <textarea name="message" defaultValue={r.message} rows={4} maxLength={r.network === "x" ? 280 : 2000} className={input} />
                             </label>
                             <button className={btn.secondary}>Metni kaydet</button>
@@ -190,7 +190,7 @@ export default async function Social({ searchParams }: PageProps<"/yonetim/sosya
                         </div>
                       </details>
                     )}
-                    {r.status === "sent" && r.external_id && <span className="font-mono text-[12px] text-muted">{r.external_id}</span>}
+                    {r.status === "sent" && r.external_id && <span className="font-mono text-[13px] text-muted">{r.external_id}</span>}
                   </td>
                 </tr>
               ))}
@@ -200,7 +200,7 @@ export default async function Social({ searchParams }: PageProps<"/yonetim/sosya
       </Card>
 
       {pages > 1 && (
-        <nav className="mt-4 flex items-center justify-between text-[13.5px]" aria-label="Sayfalar">
+        <nav className="mt-4 flex items-center justify-between text-[14.5px]" aria-label="Sayfalar">
           <span className="text-muted tnum">
             {total} kayıt · sayfa {page}/{pages}
           </span>

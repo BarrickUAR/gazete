@@ -1,4 +1,4 @@
-// Kategoriler (tema: T2 / T8 Dış Haberler) ve etiketler. Editör+.
+// Kategoriler (bölümler, alt bölümler, üst menü; tema: T2 genel / T8 Diplomasi) ve etiketler. Editör+.
 import type { Metadata } from "next";
 import { deleteCategory, deleteTag, mergeTags, moveCategoryPosts, saveCategory, saveTag } from "@/app/actions/taxonomy";
 import { ConfirmButton } from "@/components/admin/confirm-button";
@@ -10,7 +10,7 @@ import { VForm } from "@/components/form-kit";
 export const metadata: Metadata = { title: "Kategoriler ve etiketler" };
 export const dynamic = "force-dynamic";
 
-type Cat = { id: string; theme: "default" | "foreign"; sort: number; category_translations: { locale: string; slug: string; name: string }[] };
+type Cat = { id: string; theme: "default" | "foreign"; sort: number; parent_id?: string | null; in_menu?: boolean; category_translations: { locale: string; slug: string; name: string }[] };
 type Tag = { id: string; slug: string; name: Record<string, string> };
 
 /** Kullanım sayıları: önce tek sorguluk RPC; şema henüz güncellenmediyse satırlardan sayılır. */
@@ -32,7 +32,10 @@ async function usage() {
 
 const tx = (c: Cat, l: string) => c.category_translations.find((t) => t.locale === l);
 
-function CategoryFields({ c }: { c?: Cat }) {
+function CategoryFields({ c, all }: { c?: Cat; all: Cat[] }) {
+  // Yalnız tek kademe: üst bölüm adayı = kendisi olmayan, başka bölümün altında olmayan kategoriler.
+  const parents = all.filter((x) => x.id !== c?.id && !x.parent_id);
+  const hasKids = !!c && all.some((x) => x.parent_id === c.id);
   return (
     <div className="grid gap-3 sm:grid-cols-3">
       {(["tr", "en", "ar"] as const).map((l) => (
@@ -43,7 +46,7 @@ function CategoryFields({ c }: { c?: Cat }) {
           </label>
           <label className="block">
             <span className={label}>Kısa ad / URL ({l.toUpperCase()})</span>
-            <input name={`slug_${l}`} defaultValue={c ? tx(c, l)?.slug : ""} maxLength={80} placeholder="boş bırakılırsa addan üretilir" className={`${input} font-mono text-[13px]`} />
+            <input name={`slug_${l}`} defaultValue={c ? tx(c, l)?.slug : ""} maxLength={80} placeholder="boş bırakılırsa addan üretilir" className={`${input} font-mono text-[14px]`} />
           </label>
         </div>
       ))}
@@ -51,8 +54,25 @@ function CategoryFields({ c }: { c?: Cat }) {
         <span className={label}>Tasarım</span>
         <select name="theme" defaultValue={c?.theme ?? "default"} className={input}>
           <option value="default">Genel (T2, koyu)</option>
-          <option value="foreign">Dış Haberler (T8, lacivert-krem)</option>
+          <option value="foreign">Diplomasi ve Dış Politika (T8, lacivert-krem)</option>
         </select>
+        <span className="mt-1 block text-[13px] text-muted">Alt bölümlerde üst bölümün tasarımı kullanılır.</span>
+      </label>
+      <label className="block">
+        <span className={label}>Üst bölüm</span>
+        <select name="parent" defaultValue={c?.parent_id ?? ""} disabled={hasKids} className={input}>
+          <option value="">— Yok (ana bölüm)</option>
+          {parents.map((p) => (
+            <option key={p.id} value={p.id}>
+              {tx(p, "tr")?.name ?? p.id}
+            </option>
+          ))}
+        </select>
+        {hasKids && <span className="mt-1 block text-[13px] text-muted">Alt bölümü olan bir bölüm başka bölümün altına taşınamaz.</span>}
+      </label>
+      <label className="flex items-center gap-2.5 self-end pb-3 text-[15px] text-fg-2">
+        <input type="checkbox" name="in_menu" defaultChecked={c?.in_menu ?? false} className="h-4 w-4 accent-[var(--accent)]" />
+        Üst menüde göster <span className="text-muted">(yalnız ana bölümler)</span>
       </label>
       <label className="block">
         <span className={label}>Sıra (menüde küçük önce)</span>
@@ -73,36 +93,38 @@ function TagFields({ t }: { t?: Tag }) {
       ))}
       <label className="block">
         <span className={label}>Kısa ad / URL</span>
-        <input name="slug" defaultValue={t?.slug ?? ""} maxLength={80} placeholder="otomatik" className={`${input} font-mono text-[13px]`} />
+        <input name="slug" defaultValue={t?.slug ?? ""} maxLength={80} placeholder="otomatik" className={`${input} font-mono text-[14px]`} />
       </label>
     </div>
   );
 }
 
 export default async function Taxonomy({ searchParams }: PageProps<"/yonetim/kategoriler">) {
-  await requireStaff("editor", "/yonetim/kategoriler");
+  await requireStaff("taxonomy.manage", "/yonetim/kategoriler");
   const sp = await searchParams;
   const q = typeof sp.q === "string" ? sp.q.trim().slice(0, 60) : "";
   const db = serviceClient();
   const [{ data: cats }, { data: tags }, use] = await Promise.all([
-    db.from("categories").select("id,theme,sort,category_translations(locale,slug,name)").order("sort"),
+    db.from("categories").select("*,category_translations(locale,slug,name)").order("sort"),
     db.from("tags").select("id,slug,name").order("slug").range(0, 1999),
     usage(),
   ]);
-  const categories = (cats ?? []) as Cat[];
+  // Ana bölümler sırayla, her birinin alt bölümleri hemen altında.
+  const flat = (cats ?? []) as Cat[];
+  const categories = flat.filter((c) => !c.parent_id || !flat.some((p) => p.id === c.parent_id)).flatMap((c) => [c, ...flat.filter((x) => x.parent_id === c.id)]);
   const allTags = (tags ?? []) as Tag[];
   const needle = q.toLocaleLowerCase("tr");
   const shownTags = needle ? allTags.filter((t) => `${t.slug} ${Object.values(t.name).join(" ")}`.toLocaleLowerCase("tr").includes(needle)) : allTags;
 
   return (
     <>
-      <PageHead title="Kategoriler ve etiketler" sub="Menüdeki bölümler, Dış Haberler tasarımı ve yazı etiketleri. Değişiklikler sitede hemen görünür." />
+      <PageHead title="Kategoriler ve etiketler" sub="Üst menüdeki bölümler, alt bölümler ve yazı etiketleri. Menü sırası: Sıra alanı (küçük önce); sonda her zaman Haberler gelir. Değişiklikler sitede hemen görünür." />
       <Flash sp={sp} />
 
       <section id="kategoriler" className="scroll-mt-6">
         <Card title={`Kategoriler (${categories.length})`}>
           <div className="-mx-4 -mt-4 overflow-x-auto">
-            <table className="w-full text-[14px]">
+            <table className="w-full text-[15px]">
               <thead className="border-b border-line">
                 <tr>
                   <th className={th}>Ad</th>
@@ -119,15 +141,19 @@ export default async function Taxonomy({ searchParams }: PageProps<"/yonetim/kat
                   return (
                     <tr key={c.id}>
                       <td className={td}>
-                        <p className="font-medium">{tx(c, "tr")?.name ?? c.id}</p>
-                        <p className="font-mono text-[12px] text-muted">/kategori/{tx(c, "tr")?.slug}</p>
+                        <p className={`flex flex-wrap items-center gap-2 font-medium ${c.parent_id ? "ps-5" : ""}`}>
+                          {c.parent_id && <span aria-hidden className="-ms-5 text-muted">↳</span>}
+                          {tx(c, "tr")?.name ?? c.id}
+                          {c.in_menu && !c.parent_id && <span className="rounded bg-[#e7f6ec] px-1.5 py-0.5 text-[12px] font-medium text-[#1d6b3a]">Menüde</span>}
+                        </p>
+                        <p className={`font-mono text-[13px] text-muted ${c.parent_id ? "ps-5" : ""}`}>/kategori/{tx(c, "tr")?.slug}</p>
                       </td>
                       <td className={`${td} text-fg-3`}>
                         {tx(c, "en")?.name ?? "—"} · <span dir="rtl">{tx(c, "ar")?.name ?? "—"}</span>
                       </td>
                       <td className={td}>
-                        <span className={`inline-block rounded px-1.5 py-0.5 text-[12px] font-medium ${c.theme === "foreign" ? "bg-[#e6efff] text-[#1f4fa0]" : "bg-bg-3 text-fg-3"}`}>
-                          {c.theme === "foreign" ? "Dış Haberler (T8)" : "Genel (T2)"}
+                        <span className={`inline-block rounded px-1.5 py-0.5 text-[13px] font-medium ${c.theme === "foreign" ? "bg-[#e6efff] text-[#1f4fa0]" : "bg-bg-3 text-fg-3"}`}>
+                          {c.theme === "foreign" ? "Diplomasi (T8)" : "Genel (T2)"}
                         </span>
                       </td>
                       <td className={`${td} text-end tnum`}>{c.sort}</td>
@@ -138,7 +164,7 @@ export default async function Taxonomy({ searchParams }: PageProps<"/yonetim/kat
                           <div className="absolute end-0 z-10 mt-2 w-[min(760px,88vw)] space-y-4 rounded-lg border border-line bg-bg-2 p-4 shadow-sm">
                             <VForm action={saveCategory} className="space-y-3">
                               <input type="hidden" name="id" value={c.id} />
-                              <CategoryFields c={c} />
+                              <CategoryFields c={c} all={flat} />
                               <button className={btn.primary}>Kaydet</button>
                             </VForm>
                             <div className="flex flex-wrap items-end gap-3 border-t border-line pt-4">
@@ -172,7 +198,7 @@ export default async function Taxonomy({ searchParams }: PageProps<"/yonetim/kat
                                   </ConfirmButton>
                                 </VForm>
                               )}
-                              {n > 0 && <p className="text-[12.5px] text-muted">İçinde yazı olan kategori silinemez; önce yazıları taşıyın.</p>}
+                              {n > 0 && <p className="text-[13.5px] text-muted">İçinde yazı olan kategori silinemez; önce yazıları taşıyın.</p>}
                             </div>
                           </div>
                         </details>
@@ -184,9 +210,9 @@ export default async function Taxonomy({ searchParams }: PageProps<"/yonetim/kat
             </table>
           </div>
           <details className="mt-4 rounded-md border border-dashed border-line-2 p-3">
-            <summary className="cursor-pointer text-[14px] font-medium text-accent">+ Yeni kategori</summary>
+            <summary className="cursor-pointer text-[15px] font-medium text-accent">+ Yeni kategori</summary>
             <VForm action={saveCategory} className="mt-4 space-y-3">
-              <CategoryFields />
+              <CategoryFields all={flat} />
               <button className={btn.primary}>Kategori ekle</button>
             </VForm>
           </details>
@@ -203,14 +229,14 @@ export default async function Taxonomy({ searchParams }: PageProps<"/yonetim/kat
           }
         >
           <details className="mb-4 rounded-md border border-dashed border-line-2 p-3" open={allTags.length === 0}>
-            <summary className="cursor-pointer text-[14px] font-medium text-accent">+ Yeni etiket</summary>
+            <summary className="cursor-pointer text-[15px] font-medium text-accent">+ Yeni etiket</summary>
             <VForm action={saveTag} className="mt-4 space-y-3">
               <TagFields />
               <button className={btn.primary}>Etiket ekle</button>
             </VForm>
           </details>
           <div className="-mx-4 overflow-x-auto">
-            <table className="w-full text-[14px]">
+            <table className="w-full text-[15px]">
               <thead className="border-y border-line">
                 <tr>
                   <th className={th}>Etiket</th>
@@ -226,7 +252,7 @@ export default async function Taxonomy({ searchParams }: PageProps<"/yonetim/kat
                     <tr key={t.id}>
                       <td className={td}>
                         <p className="font-medium">{t.name.tr ?? t.slug}</p>
-                        <p className="font-mono text-[12px] text-muted">#{t.slug}</p>
+                        <p className="font-mono text-[13px] text-muted">#{t.slug}</p>
                       </td>
                       <td className={`${td} text-fg-3`}>
                         {t.name.en ?? "—"} · <span dir="rtl">{t.name.ar ?? "—"}</span>
@@ -278,7 +304,7 @@ export default async function Taxonomy({ searchParams }: PageProps<"/yonetim/kat
                 })}
                 {shownTags.length === 0 && (
                   <tr>
-                    <td colSpan={4} className="px-4 py-10 text-center text-[14px] text-muted">
+                    <td colSpan={4} className="px-4 py-10 text-center text-[15px] text-muted">
                       {q ? "Aramayla eşleşen etiket yok." : "Henüz etiket yok."}
                     </td>
                   </tr>

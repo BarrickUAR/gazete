@@ -7,7 +7,7 @@ import { getArchive, getSettings, listPosts } from "@/lib/data";
 import { fmtDate, postHref, type Alternates } from "@/lib/site";
 import type { LocalizedPost } from "@/lib/types";
 import { AccountPanel, HideForSubscribers } from "./account-menu";
-import { navItems } from "./nav";
+import type { MenuItem } from "@/lib/menu";
 import { Cover } from "./ui";
 import { A } from "@/components/a";
 
@@ -33,7 +33,7 @@ function Kicker({ lang, post }: { lang: Locale; post: LocalizedPost }) {
   );
 }
 
-export async function MegaMenuContent({ lang, active }: { lang: Locale; alternates: Alternates; active?: RouteKey }) {
+export async function MegaMenuContent({ lang, active, items }: { lang: Locale; alternates: Alternates; active?: string; items: MenuItem[] }) {
   const d = getDict(lang);
   const m = d.mega;
   const [latest, columns, reports, world, archive, settings] = await Promise.all([
@@ -63,7 +63,9 @@ export async function MegaMenuContent({ lang, active }: { lang: Locale; alternat
   const years = [...new Set(archive.map((b) => b.year))].sort((a, b) => b - a).slice(0, 6);
   const author = (column ?? lead)?.author;
 
-  const sections: { key: RouteKey; label: string }[] = [...navItems(lang), { key: "imprint", label: d.nav.imprint }];
+  // Bölümler (üst menüyle aynı, alt başlıklarıyla) + içerik türleri ve kurumsal sayfalar
+  const pages: RouteKey[] = ["columns", "reports", "archive", "about", "imprint"];
+  const sections: MenuItem[] = [...items, ...pages.map((k) => ({ key: k, label: d.nav[k as keyof typeof d.nav], href: href(lang, k) }))];
   const social = [
     settings.social.x && { label: "X", to: settings.social.x },
     settings.social.instagram && { label: "Instagram", to: settings.social.instagram },
@@ -82,13 +84,24 @@ export async function MegaMenuContent({ lang, active }: { lang: Locale; alternat
             {sections.map((s, i) => (
               <li key={s.key}>
                 <A
-                  href={href(lang, s.key)}
+                  href={s.href}
                   aria-current={active === s.key ? "page" : undefined}
-                  className="group flex items-baseline gap-4 border-b border-line py-2.5 transition-colors duration-150 hover:text-accent"
+                  className={`group flex items-baseline gap-4 py-2.5 transition-colors duration-150 hover:text-accent ${s.children?.length ? "" : "border-b border-line"}`}
                 >
                   <span className="w-6 shrink-0 font-mono text-[11px] text-muted">{String(i + 1).padStart(2, "0")}</span>
-                  <span className={`font-display text-[26px] leading-[1.15] lg:text-[28px] ${active === s.key ? "text-accent" : ""}`}>{s.label}</span>
+                  <span className={`font-display text-[19px] leading-[1.2] lg:text-[20px] ${active === s.key ? "text-accent" : ""}`}>{s.label}</span>
                 </A>
+                {s.children?.length ? (
+                  <ul className="flex flex-wrap gap-1.5 border-b border-line pb-3 ps-10">
+                    {s.children.map((c) => (
+                      <li key={c.key}>
+                        <A href={c.href} className="inline-block border border-line px-2 py-1 font-ui text-[12.5px] text-fg-2 transition-colors duration-150 hover:border-fg-3 hover:text-head">
+                          {c.label}
+                        </A>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
               </li>
             ))}
           </ol>

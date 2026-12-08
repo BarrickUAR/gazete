@@ -2,32 +2,46 @@
 // Yönetim aksiyonları: kullanıcı/rol, davet, ayarlar, mesajlar, ücretsiz erişim. Hepsi sunucuda yetki + zod doğrulamalı.
 // Rol yalnızca burada (service_role) app_metadata'ya yazılır; istemci rol değiştiremez.
 import { revalidatePath, updateTag } from "next/cache";
+import { forgetStaffCache, notifyUsers } from "@/lib/notify";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { assertStaff, audit } from "@/lib/admin/auth";
+import { assertStaff, audit, ROLE_LABEL } from "@/lib/admin/auth";
+import { clampPerms, PERM_KEYS, presetById, roleFor, type Perm } from "@/lib/admin/perms";
 import { SITE_URL } from "@/lib/site";
+import { DEFAULT_LEGAL, LEGAL_DOCS, type LegalDoc } from "@/lib/legal";
 import { CONTENT_TAG, serviceClient } from "@/lib/supabase/clients";
 
-const Role = z.enum(["admin", "editor", "author", "subscriber"]);
+type AppRole = "admin" | "editor" | "author" | "subscriber";
 const back = (path: string, m: string, ok = true) => {
   const clean = path.replace(/([?&])(ok|hata)=[^&]*/g, "$1").replace(/[?&]+$/, "").replace(/\?&+/, "?");
   return redirect(`${clean}${clean.includes("?") ? "&" : "?"}${ok ? "ok" : "hata"}=${encodeURIComponent(m)}`);
 };
 
-async function guard(min: "editor" | "admin", path: string) {
+async function guard(need: Perm, path: string) {
   try {
-    return await assertStaff(min);
+    return await assertStaff(need);
   } catch {
     back(path, "Bu işlem için yetkiniz yok.", false);
     throw new Error("unreachable");
   }
 }
 
-async function applyRole(userId: string, role: z.infer<typeof Role>) {
+/** Rol + kişiye özel izin + unvan yazar (yalnız service_role). Okur rolünde izin ve unvan silinir. */
+async function applyAccess(userId: string, role: AppRole, perms: Perm[] | null = null, title: string | null = null) {
   const db = serviceClient();
   const { data, error } = await db.auth.admin.getUserById(userId);
   if (error || !data.user) throw new Error("Kullanıcı bulunamadı");
-  const { error: e2 } = await db.auth.admin.updateUserById(userId, { app_metadata: { ...data.user.app_metadata, role } });
+  const meta: Record<string, unknown> = { ...data.user.app_metadata, role };
+  if (role === "subscriber" || role === "admin") {
+    delete meta.perms;
+    if (role === "subscriber") delete meta.title;
+    else meta.title = title || null;
+  } else {
+    if (perms) meta.perms = clampPerms(role, perms);
+    else delete meta.perms;
+    meta.title = title || null;
+  }
+  const { error: e2 } = await db.auth.admin.updateUserById(userId, { app_metadata: meta });
   if (e2) throw e2;
   await db.from("profiles").update({ role }).eq("id", userId);
 }
@@ -38,42 +52,73 @@ const backTo = (fd: FormData, fallback: string) => {
   return /^\/yonetim(?:\/[\w\-/]*)?(?:\?[\w=&%.+\-]*)?$/.test(v) ? v : fallback;
 };
 
-export async function setUserRole(fd: FormData) {
+const Access = z.object({
+  userId: z.string().uuid(),
+  preset: z.string().max(20),
+  title: z.string().trim().max(40).default(""),
+});
+
+/**
+ * Ekip üyesinin yetkisini ayarlar: şablon (rol) + isteğe bağlı tek tek izinler + görünen unvan.
+ * "Okur" şablonu ekipten çıkarır. Yalnız "Ekip ve yetkiler" izni olan (yönetici) yapabilir.
+ */
+export async function setUserAccess(fd: FormData) {
   const P = backTo(fd, "/yonetim/kullanicilar");
-  const { user } = await guard("admin", P);
-  const p = z.object({ userId: z.string().uuid(), role: Role }).safeParse(Object.fromEntries(fd));
+  const { user } = await guard("users.manage", P);
+  const p = Access.safeParse({ userId: fd.get("userId"), preset: fd.get("preset"), title: fd.get("title") ?? "" });
   if (!p.success) return back(P, "Geçersiz veri.", false);
-  if (p.data.userId === user.id && p.data.role !== "admin") return back(P, "Kendi yönetici yetkinizi kaldıramazsınız.", false);
+  const { userId, preset, title } = p.data;
+  let role: AppRole;
+  let perms: Perm[] | null = null;
+  if (preset === "subscriber") role = "subscriber";
+  else if (preset === "custom") {
+    perms = fd.getAll("perm").filter((x): x is Perm => typeof x === "string" && (PERM_KEYS as string[]).includes(x) && x !== "users.manage");
+    if (!perms.length) return back(P, "En az bir yetki işaretleyin ya da 'Okur' seçerek ekipten çıkarın.", false);
+    role = roleFor(perms);
+  } else {
+    const pr = presetById(preset);
+    if (!pr) return back(P, "Geçersiz şablon.", false);
+    role = pr.role;
+    perms = [...pr.perms];
+  }
+  if (userId === user.id && role !== "admin") return back(P, "Kendi yönetici yetkinizi kaldıramazsınız.", false);
+  const label = title || (preset !== "custom" && preset !== "subscriber" ? presetById(preset)?.title : "") || "";
   try {
-    await applyRole(p.data.userId, p.data.role);
+    await applyAccess(userId, role, perms, role === "subscriber" ? null : label);
   } catch (e) {
     return back(P, (e as Error).message, false);
   }
-  await audit(user.id, "user.role", "profiles", p.data.userId, { role: p.data.role });
-  back(P, "Rol güncellendi. Kullanıcı bir sonraki girişinde yeni yetkiyle çalışır.");
+  await audit(user.id, "user.role", "profiles", userId, { role, preset, perms: role === "admin" ? "all" : (perms ?? []), title: label || null });
+  forgetStaffCache();
+  if (role !== "subscriber")
+    await notifyUsers([userId], { kind: "team.access", actor: user.id, title: `Göreviniz güncellendi: ${label || ROLE_LABEL[role]}`, body: "Yetkileriniz hemen geçerli oldu. Menüde yalnız yetkili olduğunuz bölümler görünür.", href: "/yonetim", entity: "profiles", entityId: userId });
+  back(P, role === "subscriber" ? "Kişi ekipten çıkarıldı; artık panele giremez." : "Yetkiler güncellendi. Değişiklik hemen geçerli.");
 }
 
 export async function inviteUser(fd: FormData) {
   const P = "/yonetim/kullanicilar";
-  const { user } = await guard("admin", P);
-  const p = z.object({ email: z.string().trim().toLowerCase().email().max(200), role: Role.exclude(["subscriber"]), name: z.string().trim().max(80).default("") }).safeParse(Object.fromEntries(fd));
-  if (!p.success) return back(P, "Geçerli bir e-posta ve rol girin.", false);
+  const { user } = await guard("users.manage", P);
+  const p = z.object({ email: z.string().trim().toLowerCase().email().max(200), preset: z.string().max(20), name: z.string().trim().max(80).default("") }).safeParse(Object.fromEntries(fd));
+  const pr = p.success ? presetById(p.data.preset) : undefined;
+  if (!p.success || !pr) return back(P, "Geçerli bir e-posta ve görev seçin.", false);
   const db = serviceClient();
   const { data, error } = await db.auth.admin.inviteUserByEmail(p.data.email, {
     redirectTo: `${SITE_URL}/api/auth/callback?next=/yonetim`,
     data: { display_name: p.data.name || null, locale: "tr" },
   });
-  if (error || !data.user) return back(P, error?.message.includes("already") ? "Bu e-postayla zaten bir hesap var; listeden rolünü değiştirin." : `Davet gönderilemedi: ${error?.message}`, false);
-  await db.from("profiles").upsert({ id: data.user.id, email: p.data.email, display_name: p.data.name || null, role: p.data.role }, { onConflict: "id" });
-  await applyRole(data.user.id, p.data.role);
-  await audit(user.id, "user.invite", "profiles", data.user.id, { email: p.data.email, role: p.data.role });
+  if (error || !data.user) return back(P, error?.message.includes("already") ? "Bu e-postayla zaten bir hesap var; Üyeler ekranından kişiyi açıp görev verin." : `Davet gönderilemedi: ${error?.message}`, false);
+  await db.from("profiles").upsert({ id: data.user.id, email: p.data.email, display_name: p.data.name || null, role: pr.role }, { onConflict: "id" });
+  await applyAccess(data.user.id, pr.role, [...pr.perms], pr.title);
+  await audit(user.id, "user.invite", "profiles", data.user.id, { email: p.data.email, role: pr.role, preset: pr.id });
+  forgetStaffCache();
+  await notifyUsers([data.user.id], { kind: "team.access", actor: user.id, title: `Ekibe hoş geldiniz: ${pr.title}`, body: "Soldaki menüden yetkili olduğunuz bölümlere ulaşabilirsiniz.", href: "/yonetim", entity: "profiles", entityId: data.user.id });
   back(P, `${p.data.email} adresine davet gönderildi.`);
 }
 
 /** Ücretsiz erişim (basın, akademisyen, kurum): sağlayıcısız, süreli abonelik kaydı. */
 export async function grantAccess(fd: FormData) {
   const P = backTo(fd, "/yonetim/aboneler");
-  const { user } = await guard("admin", P);
+  const { user } = await guard("subscribers.grant", P);
   const p = z.object({ email: z.string().trim().toLowerCase().email(), months: z.coerce.number().int().min(1).max(36) }).safeParse(Object.fromEntries(fd));
   if (!p.success) return back(P, "E-posta ve süre (1–36 ay) girin.", false);
   const db = serviceClient();
@@ -84,12 +129,13 @@ export async function grantAccess(fd: FormData) {
   const { error } = await db.from("subscriptions").insert({ user_id: prof.id, provider: "manual", plan: "monthly", status: "active", current_period_end: end.toISOString(), cancel_at_period_end: true });
   if (error) return back(P, error.message, false);
   await audit(user.id, "subscription.grant", "subscriptions", prof.id, { months: p.data.months });
+  await notifyUsers([prof.id as string], { kind: "sub.status", actor: user.id, title: "Size ücretsiz erişim tanımlandı", body: `${p.data.months} ay boyunca tüm içerik açık.`, href: "/hesabim", entity: "subscriptions" });
   back(P, `${p.data.email} için ${p.data.months} ay ücretsiz erişim tanımlandı.`);
 }
 
 export async function deleteMessage(fd: FormData) {
   const P = "/yonetim/mesajlar";
-  const { user } = await guard("editor", P);
+  const { user } = await guard("messages.view", P);
   const id = z.coerce.number().int().positive().safeParse(fd.get("id"));
   if (!id.success) return back(P, "Geçersiz kayıt.", false);
   await serviceClient().from("contact_messages").delete().eq("id", id.data);
@@ -104,13 +150,14 @@ const UserId = z.object({ userId: z.string().uuid() });
 export async function setUserBan(fd: FormData) {
   const p = UserId.extend({ ban: z.enum(["1", "0"]) }).safeParse(Object.fromEntries(fd));
   const P = p.success ? `/yonetim/uyeler/${p.data.userId}` : "/yonetim/uyeler";
-  const { user } = await guard("admin", P);
+  const { user, perms } = await guard("members.moderate", P);
   if (!p.success) return back(P, "Geçersiz istek.", false);
   if (p.data.userId === user.id) return back(P, "Kendi hesabınızı askıya alamazsınız.", false);
   const db = serviceClient();
   const { data: target } = await db.from("profiles").select("role").eq("id", p.data.userId).maybeSingle();
   if (!target) return back(P, "Üye bulunamadı.", false);
   if (target.role === "admin") return back(P, "Yönetici hesabı askıya alınamaz; önce rolünü değiştirin.", false);
+  if (target.role !== "subscriber" && !perms.includes("users.manage")) return back(P, "Ekip üyelerini yalnız yönetici askıya alabilir.", false);
   const { error } = await db.auth.admin.updateUserById(p.data.userId, { ban_duration: p.data.ban === "1" ? "876000h" : "none" });
   if (error) return back(P, "İşlem yapılamadı: " + error.message, false);
   await audit(user.id, p.data.ban === "1" ? "user.ban" : "user.unban", "profiles", p.data.userId);
@@ -121,7 +168,7 @@ export async function setUserBan(fd: FormData) {
 export async function hideUserComments(fd: FormData) {
   const p = UserId.safeParse(Object.fromEntries(fd));
   const P = p.success ? `/yonetim/uyeler/${p.data.userId}` : "/yonetim/uyeler";
-  const { user } = await guard("editor", P);
+  const { user } = await guard("members.moderate", P);
   if (!p.success) return back(P, "Geçersiz istek.", false);
   const { data, error } = await serviceClient().from("comments").update({ status: "hidden" }).eq("user_id", p.data.userId).eq("status", "visible").select("id");
   if (error) return back(P, "Yorumlar gizlenemedi.", false);
@@ -135,7 +182,7 @@ export async function moderateComment(fd: FormData) {
   const base = "/yonetim/yorumlar";
   const p = Moderate.safeParse({ id: fd.get("id"), op: fd.get("op"), durum: fd.get("durum") || undefined });
   const P = backTo(fd, "") || (p.success && p.data.durum ? `${base}?durum=${p.data.durum}` : base);
-  const { user } = await guard("editor", base);
+  const { user } = await guard("comments.moderate", base);
   if (!p.success) return back(P, "Geçersiz istek.", false);
   const db = serviceClient();
   const { data: c } = await db.from("comments").select("id,post_id,status").eq("id", p.data.id).maybeSingle();
@@ -167,7 +214,7 @@ const LOCS = ["tr", "en", "ar"] as const;
 
 export async function saveSettings(fd: FormData) {
   const P = "/yonetim/ayarlar";
-  const { user } = await guard("admin", P);
+  const { user } = await guard("settings.manage", P);
   const section = String(fd.get("section") ?? "");
   const db = serviceClient();
   let key: string;
@@ -208,6 +255,15 @@ export async function saveSettings(fd: FormData) {
     if (!v.tr.bio.length) return back(P, "Türkçe biyografi boş olamaz.", false);
     key = "about";
     value = v;
+  } else if (section.startsWith("legal-") && LEGAL_DOCS.includes(section.slice(6) as LegalDoc)) {
+    // Yasal metin: yalnız ilgili belge güncellenir, diğerleri korunur. Boş bırakılan dil şablona döner.
+    const doc = section.slice(6) as LegalDoc;
+    const { data: cur } = await db.from("site_settings").select("value").eq("key", "legal").maybeSingle();
+    const legal = { ...DEFAULT_LEGAL, ...((cur?.value as typeof DEFAULT_LEGAL | null) ?? {}) };
+    const next: Record<string, string> = {};
+    for (const l of LOCS) next[l] = String(fd.get(l) ?? "").replace(/\r\n?/g, "\n").trim().slice(0, 40000) || DEFAULT_LEGAL[doc][l];
+    key = "legal";
+    value = { ...legal, [doc]: next };
   } else return back(P, "Bilinmeyen bölüm.", false);
 
   const { error } = await db.from("site_settings").upsert({ key, value }, { onConflict: "key" });

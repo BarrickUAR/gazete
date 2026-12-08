@@ -2,10 +2,11 @@
 // Yazı kaydetme ve yayın akışı. Yazmalar oturumlu istemciyle yapılır: RLS + guard_publish tetikleyicisi rolü
 // veritabanında da uygular (yazar yayına alamaz). Sürüm ve denetim kayıtları sunucu anahtarıyla yazılır.
 import { revalidatePath, updateTag } from "next/cache";
+import { nameOf, notifyPerm, notifyUsers, postInfo } from "@/lib/notify";
 import { z } from "zod";
 import { isPrivateRef } from "@/lib/report-pdf";
 import { locales, type Locale } from "@/i18n/config";
-import { assertStaff, audit, can } from "@/lib/admin/auth";
+import { assertStaff, audit } from "@/lib/admin/auth";
 import { plainText, readMinutes } from "@/lib/data/localize";
 import { slugify } from "@/lib/slug";
 import { CONTENT_TAG, serviceClient, sessionClient } from "@/lib/supabase/clients";
@@ -58,12 +59,14 @@ function revalidateSite() {
 export async function savePost(raw: string, intentRaw: string): Promise<SaveResult> {
   let ctx;
   try {
-    ctx = await assertStaff("author");
+    ctx = await assertStaff("posts.write");
   } catch {
     return { ok: false, error: "Oturum süreniz dolmuş ya da yetkiniz yok. Yeniden giriş yapın." };
   }
-  const { user, role } = ctx;
-  const editor = can(role, "editor");
+  const { user, perms } = ctx;
+  const mayPublish = perms.includes("posts.publish");
+  const mayDelete = perms.includes("posts.delete");
+  const mayEditAll = perms.includes("posts.edit_all");
 
   const intent = Intent.safeParse(intentRaw);
   let json: unknown;
@@ -80,7 +83,8 @@ export async function savePost(raw: string, intentRaw: string): Promise<SaveResu
   const p = parsed.data;
   const it = intent.data;
   if (!p.translations.tr) return { ok: false, error: "Türkçe başlık ve metin zorunludur." };
-  if (["publish", "schedule", "return", "archive", "unpublish", "delete"].includes(it) && !editor) return { ok: false, error: "Bu işlem için editör yetkisi gerekir." };
+  if (it === "delete" && !mayDelete) return { ok: false, error: "Yazı silme yetkiniz yok." };
+  if (["publish", "schedule", "return", "archive", "unpublish"].includes(it) && !mayPublish) return { ok: false, error: "Yayınlama yetkiniz yok; yazıyı onaya gönderin." };
 
   const sb = await sessionClient();
   const now = new Date();
@@ -92,7 +96,8 @@ export async function savePost(raw: string, intentRaw: string): Promise<SaveResu
     const { data } = await sb.from("posts").select("status,published_at,created_by").eq("id", p.id).maybeSingle();
     if (!data) return { ok: false, error: "Yazı bulunamadı ya da erişiminiz yok." };
     current = data as Cur;
-    if (!editor && !["draft", "review"].includes(current.status)) return { ok: false, error: "Yayındaki yazıyı yalnızca editör değiştirebilir." };
+    if (!mayEditAll && current.created_by !== user.id) return { ok: false, error: "Yalnız kendi yazılarınızı düzenleyebilirsiniz." };
+    if (!mayPublish && !["draft", "review"].includes(current.status)) return { ok: false, error: "Yayındaki yazıyı yalnızca yayınlama yetkisi olan değiştirebilir." };
   }
 
   if (it === "delete") {
@@ -237,6 +242,9 @@ export async function savePost(raw: string, intentRaw: string): Promise<SaveResu
 
   if (PUBLIC.includes(status) || (current && PUBLIC.includes(current.status))) revalidateSite();
 
+  // Bildirimler (asıl işlemi beklemez/bozmaz; hatalar yalnız günlüğe)
+  await postNotices(it, id!, user.id, current?.created_by ?? user.id, current?.status ?? null, publishAt, p.note);
+
   const messages: Record<z.infer<typeof Intent>, string> = {
     save: "Kaydedildi.",
     review: "Onaya gönderildi.",
@@ -248,6 +256,23 @@ export async function savePost(raw: string, intentRaw: string): Promise<SaveResu
     delete: "Silindi.",
   };
   return { ok: true, id: id!, status, message: messages[it] };
+}
+
+async function postNotices(it: string, id: string, actor: string, owner: string, prev: PostStatus | null, publishAt: string | null, note?: string) {
+  if (!["review", "publish", "schedule", "return"].includes(it)) return;
+  const [info, who] = await Promise.all([postInfo(id), nameOf(actor)]);
+  const edit = `/yonetim/yazilar/${id}`;
+  const base = { actor, entity: "posts", entityId: id, href: edit };
+  if (it === "review" && prev !== "review")
+    await notifyPerm("posts.publish", { ...base, kind: "post.review", title: `“${info.title}” onayınızı bekliyor`, body: `${who} yazıyı onaya gönderdi.` });
+  if (it === "return")
+    await notifyUsers([owner], { ...base, kind: "post.returned", title: `“${info.title}” düzeltme için geri gönderildi`, body: note ? `${who}: ${note}` : `${who} geri gönderdi.` });
+  if (it === "publish" && prev !== "published")
+    await notifyUsers([owner], { ...base, kind: "post.published", title: `“${info.title}” yayınlandı`, body: `${who} yazınızı yayına aldı.` });
+  if (it === "schedule") {
+    const when = publishAt ? new Intl.DateTimeFormat("tr-TR", { dateStyle: "long", timeStyle: "short", timeZone: "Europe/Istanbul" }).format(new Date(publishAt)) : "";
+    await notifyUsers([owner], { ...base, kind: "post.scheduled", title: `“${info.title}” zamanlandı`, body: `${who} yazınızı ${when} için zamanladı.` });
+  }
 }
 
 function dbError(e: { code?: string; message: string }) {

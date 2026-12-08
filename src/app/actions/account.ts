@@ -1,6 +1,7 @@
 "use server";
 // Abonelik iptali / sürdürme. Kullanıcı yalnızca kendi aboneliğini değiştirebilir (oturumdan, sunucu tarafında).
 import { revalidatePath } from "next/cache";
+import { subscriptionNotices } from "@/lib/payments";
 import { z } from "zod";
 import { currentUser, latestSubscription, roleOf } from "@/lib/access";
 import { getProvider } from "@/lib/payments";
@@ -28,6 +29,7 @@ export async function cancelSubscription(_prev: AccountState): Promise<AccountSt
     .eq("user_id", user.id);
   if (error) return { ok: false, error: "server" };
   await serviceClient().from("audit_log").insert({ actor: user.id, action: "subscription.cancel", entity: "subscriptions", entity_id: sub.id });
+  await subscriptionNotices(user.id, sub.id, "canceled");
   revalidatePath("/[lang]/hesabim", "page");
   return { ok: true };
 }

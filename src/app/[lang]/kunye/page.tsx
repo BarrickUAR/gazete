@@ -24,7 +24,7 @@ export default async function Imprint({ params }: PageProps<"/[lang]/kunye">) {
       <JsonLd data={{ "@context": "https://schema.org", ...orgLd(lang) }} />
       <Container narrow className="pb-24 pt-10">
         <Breadcrumbs items={[{ label: d.common.home, to: href(lang) }, { label: d.imprint.title }]} />
-        <h1 className="mt-8 font-display text-[52px] font-medium italic leading-[0.95] text-head sm:text-[80px]">{d.imprint.title}</h1>
+        <h1 className="mt-8 font-display text-[38px] font-medium italic leading-[0.95] text-head sm:text-[56px]">{d.imprint.title}</h1>
         <dl className="mt-12 border-t-2 border-fg">
           {rows.map((r) => (
             <div key={r.label} className="grid gap-1 border-b border-line py-5 sm:grid-cols-[16rem_1fr] sm:gap-6">

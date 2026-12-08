@@ -31,6 +31,10 @@ export type Category = {
   name: Record<Locale, string>;
   theme: Theme;
   sort: number;
+  /** Üst bölüm (alt başlıklar için), yoksa null. */
+  parent: string | null;
+  /** Üst menüde gösterilsin mi (yalnız ana bölümler). */
+  inMenu: boolean;
 };
 
 export type Tag = { id: string; slug: string; name: Record<Locale, string> };
@@ -89,4 +93,6 @@ export type SiteSettings = {
   price: { monthly: number; yearly: number; currency: string; trialDays: number };
   /** Kimdir sayfası. Kariyer satırları yalnızca doğrulanmış bilgiyle doldurulur; boşsa bölüm gizlenir. */
   about: Record<Locale, { bio: string[]; career: { period: string; text: string }[] }>;
+  /** Yasal metinler (KVKK, gizlilik/çerez, kullanım koşulları); panelden düzenlenir. Biçim: lib/legal.ts */
+  legal: Record<"kvkk" | "privacy" | "terms", Record<Locale, string>>;
 };

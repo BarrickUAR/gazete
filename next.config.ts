@@ -32,6 +32,13 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     const out = [
+      // Eski "Dış Haberler" adresleri → "Diplomasi ve Dış Politika"
+      { source: "/dis-haberler", destination: "/diplomasi-ve-dis-politika", permanent: true },
+      { source: "/kategori/dis-haberler", destination: "/diplomasi-ve-dis-politika", permanent: true },
+      ...OTHER.flatMap((l) => [
+        { source: `/${l}/world`, destination: `/${l}/diplomacy`, permanent: true },
+        { source: `/${l}/category/world`, destination: `/${l}/diplomacy`, permanent: true },
+      ]),
       { source: "/tr", destination: "/", permanent: true },
       { source: "/tr/:path*", destination: "/:path*", permanent: true },
     ];

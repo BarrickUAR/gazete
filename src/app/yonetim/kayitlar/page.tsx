@@ -23,7 +23,7 @@ function entityLink(r: Row) {
 }
 
 export default async function AuditLog({ searchParams }: PageProps<"/yonetim/kayitlar">) {
-  await requireStaff("editor", "/yonetim/kayitlar");
+  await requireStaff("audit.view", "/yonetim/kayitlar");
   const sp = await searchParams;
   const group = typeof sp.grup === "string" && sp.grup in GROUPS ? (sp.grup as keyof typeof GROUPS) : null;
   const actor = typeof sp.kisi === "string" && /^[0-9a-f-]{36}$/.test(sp.kisi) ? sp.kisi : null;
@@ -59,7 +59,7 @@ export default async function AuditLog({ searchParams }: PageProps<"/yonetim/kay
     <>
       <PageHead title="İşlem kayıtları" sub="Kim, ne zaman, neyi değiştirdi. Kayıtlar silinemez ve düzenlenemez." />
 
-      <div className="mb-3 flex flex-wrap items-center gap-1 text-[13.5px]">
+      <div className="mb-3 flex flex-wrap items-center gap-1 text-[14.5px]">
         <Link href={qs({ grup: null, once: null })} className={`rounded px-3 py-1.5 ${!group ? "bg-fg text-bg" : "text-fg-3 hover:text-fg"}`}>
           Tümü
         </Link>
@@ -75,7 +75,7 @@ export default async function AuditLog({ searchParams }: PageProps<"/yonetim/kay
         <input name="kayit" type="search" maxLength={80} defaultValue={target} placeholder="Kayıt kimliği (ör. yazı id)" aria-label="Kayıt kimliği" className={`${input} w-72`} />
         <button className={btn.secondary}>Süz</button>
         {(actor || target) && (
-          <Link href={qs({ kisi: null, kayit: null, once: null })} className="text-[13px] text-accent">
+          <Link href={qs({ kisi: null, kayit: null, once: null })} className="text-[14px] text-accent">
             Süzgeci temizle
           </Link>
         )}
@@ -83,7 +83,7 @@ export default async function AuditLog({ searchParams }: PageProps<"/yonetim/kay
 
       <Card>
         <div className="-m-4 overflow-x-auto">
-          <table className="w-full text-[14px]">
+          <table className="w-full text-[15px]">
             <thead className="border-b border-line">
               <tr>
                 <th className={th}>Zaman</th>
@@ -102,7 +102,7 @@ export default async function AuditLog({ searchParams }: PageProps<"/yonetim/kay
                   .join(" · ");
                 return (
                   <tr key={r.id}>
-                    <td className={`${td} whitespace-nowrap text-[13px] text-fg-3 tnum`}>{fmtAdminDate(r.at)}</td>
+                    <td className={`${td} whitespace-nowrap text-[14px] text-fg-3 tnum`}>{fmtAdminDate(r.at)}</td>
                     <td className={td}>
                       {r.actor ? (
                         <Link href={qs({ kisi: r.actor, once: null })} className="hover:text-accent">
@@ -115,12 +115,12 @@ export default async function AuditLog({ searchParams }: PageProps<"/yonetim/kay
                     <td className={td}>
                       {ACTION[r.action] ?? r.action}
                       {link && (
-                        <Link href={link} className="ms-2 text-[12.5px] text-accent">
+                        <Link href={link} className="ms-2 text-[13.5px] text-accent">
                           aç
                         </Link>
                       )}
                     </td>
-                    <td className={`${td} max-w-[26rem] break-words font-mono text-[12px] text-muted`}>
+                    <td className={`${td} max-w-[26rem] break-words font-mono text-[13px] text-muted`}>
                       {r.entity_id && (
                         <Link href={qs({ kayit: r.entity_id, once: null })} className="hover:text-fg">
                           {r.entity}/{r.entity_id.slice(0, 12)}
@@ -135,7 +135,7 @@ export default async function AuditLog({ searchParams }: PageProps<"/yonetim/kay
           </table>
         </div>
       </Card>
-      <nav className="mt-4 flex justify-end gap-2 text-[13.5px]" aria-label="Sayfalar">
+      <nav className="mt-4 flex justify-end gap-2 text-[14.5px]" aria-label="Sayfalar">
         {before && (
           <Link href={qs({ once: null })} className={btn.secondary}>
             En yeniye dön

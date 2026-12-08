@@ -20,7 +20,7 @@ const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 const FILTERS = { "": "Tümü", okur: "Okurlar", ekip: "Ekip", abone: "Abone / denemede", "abone-degil": "Abone olmayan" } as const;
 
 export default async function Members({ searchParams }: PageProps<"/yonetim/uyeler">) {
-  await requireStaff("editor", "/yonetim/uyeler");
+  await requireStaff("members.view", "/yonetim/uyeler");
   const sp = await searchParams;
   const q = Q.parse({ q: one(sp.q) ?? "", tur: one(sp.tur) || undefined, s: one(sp.s) ?? 1 });
   const db = serviceClient();
@@ -69,7 +69,7 @@ export default async function Members({ searchParams }: PageProps<"/yonetim/uyel
     <>
       <PageHead title="Üyeler" sub={`${total} kişi. Okurların hesabı, aboneliği, yorumları ve işlem geçmişi.`} />
       <Flash sp={sp} />
-      <nav className="mb-3 flex flex-wrap gap-1 text-[13.5px]" aria-label="Üye süzgeci">
+      <nav className="mb-3 flex flex-wrap gap-1 text-[14.5px]" aria-label="Üye süzgeci">
         {Object.entries(FILTERS).map(([k, v]) => (
           <Link key={k} href={link({ tur: k, s: undefined })} className={`rounded px-3 py-1.5 ${(q.tur ?? "") === k ? "bg-fg text-bg" : "text-fg-3 hover:text-fg"}`}>
             {v}
@@ -81,10 +81,10 @@ export default async function Members({ searchParams }: PageProps<"/yonetim/uyel
         <label className="sr-only" htmlFor="uq">Ad ya da e-posta</label>
         <input id="uq" name="q" type="search" defaultValue={q.q} maxLength={100} placeholder="Ad ya da e-postada ara…" className={`${input} max-w-sm`} />
         <button className={btn.secondary}>Ara</button>
-        {q.q && <Link href={link({ q: "" })} className="self-center text-[13px] text-muted hover:text-fg">Temizle</Link>}
+        {q.q && <Link href={link({ q: "" })} className="self-center text-[14px] text-muted hover:text-fg">Temizle</Link>}
       </form>
       <div className="overflow-x-auto rounded-lg border border-line bg-bg-2">
-        <table className="w-full min-w-[780px] text-[14px]">
+        <table className="w-full min-w-[780px] text-[15px]">
           <thead className="border-b border-line">
             <tr>
               <th className={th}>Kişi</th>
@@ -104,16 +104,16 @@ export default async function Members({ searchParams }: PageProps<"/yonetim/uyel
                       <PersonAvatar name={name} src={r.avatar_url} />
                       <span className="min-w-0">
                         <span className="block truncate font-medium group-hover:text-accent">{name}</span>
-                        <span className="block truncate text-[12.5px] text-muted">{r.email}</span>
+                        <span className="block truncate text-[13.5px] text-muted">{r.email}</span>
                       </span>
                     </Link>
                   </td>
-                  <td className={`${td} text-[13px]`}>{ROLE_LABEL[r.role as Role] ?? r.role}</td>
+                  <td className={`${td} text-[14px]`}>{ROLE_LABEL[r.role as Role] ?? r.role}</td>
                   <td className={td}>
                     <SubBadge status={subOf.get(r.id)} />
                   </td>
                   <td className={`${td} text-end tnum`}>{cCount.get(r.id) ?? 0}</td>
-                  <td className={`${td} text-end text-[13px] text-fg-3 tnum`}>{fmtAdminDate(r.created_at)}</td>
+                  <td className={`${td} text-end text-[14px] text-fg-3 tnum`}>{fmtAdminDate(r.created_at)}</td>
                 </tr>
               );
             })}
@@ -122,7 +122,7 @@ export default async function Members({ searchParams }: PageProps<"/yonetim/uyel
         </table>
       </div>
       {pages > 1 && (
-        <div className="mt-4 flex items-center justify-between text-[14px]">
+        <div className="mt-4 flex items-center justify-between text-[15px]">
           {q.s > 1 ? <Link href={link({ s: q.s - 1 })} className={btn.secondary}>Önceki</Link> : <span />}
           <span className="text-muted tnum">{q.s} / {pages}</span>
           {q.s < pages ? <Link href={link({ s: q.s + 1 })} className={btn.secondary}>Sonraki</Link> : <span />}

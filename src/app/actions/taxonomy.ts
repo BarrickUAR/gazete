@@ -13,7 +13,7 @@ const LOCALES = ["tr", "en", "ar"] as const;
 
 async function guard() {
   try {
-    return await assertStaff("editor");
+    return await assertStaff("taxonomy.manage");
   } catch {
     back("Bu işlem için editör yetkisi gerekir.", false);
     throw new Error("unreachable");
@@ -34,6 +34,8 @@ const CategoryInput = z.object({
   id: Id.default(""),
   theme: z.enum(["default", "foreign"]),
   sort: z.coerce.number().int().min(0).max(9999).default(100),
+  parent: Id.default(""),
+  in_menu: z.literal("on").optional(),
   name_tr: Name.min(1, "Türkçe ad zorunlu"),
   name_en: Name.default(""),
   name_ar: Name.default(""),
@@ -59,12 +61,26 @@ export async function saveCategory(fd: FormData) {
   });
   if (rows.some((r) => !r.slug)) return back("Kısa ad (slug) üretilemedi; elle yazın.", false, "#kategoriler");
 
-  const { error: e1 } = await db.from("categories").upsert({ id, theme: c.theme, sort: c.sort }, { onConflict: "id" });
-  if (e1) return back(e1.message, false, "#kategoriler");
+  // Alt bölüm: tek kademe; tasarım üst bölümden gelir, üst menüde ayrıca gösterilmez (üst bölümün açılır listesinde çıkar).
+  let theme = c.theme;
+  const parent = c.parent && c.parent !== id ? c.parent : null;
+  if (parent) {
+    const { data: p } = await db.from("categories").select("id,theme,parent_id").eq("id", parent).maybeSingle();
+    if (!p || p.parent_id) return back("Üst bölüm geçersiz (alt bölümün altına bölüm eklenemez).", false, "#kategoriler");
+    const { count: kids } = await db.from("categories").select("id", { count: "exact", head: true }).eq("parent_id", id);
+    if (kids) return back("Alt bölümü olan bir bölüm başka bölümün altına taşınamaz.", false, "#kategoriler");
+    theme = p.theme;
+  }
+  const { error: e1 } = await db
+    .from("categories")
+    .upsert({ id, theme, sort: c.sort, parent_id: parent, in_menu: !parent && c.in_menu === "on" }, { onConflict: "id" });
+  if (e1) return back(e1.code === "PGRST204" || e1.code === "42703" ? "Veritabanı şeması eski: supabase/schema.sql dosyasını SQL Editor'de bir kez çalıştırın." : e1.message, false, "#kategoriler");
+  // Alt bölümlerin tasarımı üst bölümle aynı kalsın.
+  if (!parent) await db.from("categories").update({ theme }).eq("parent_id", id);
   const { error: e2 } = await db.from("category_translations").upsert(rows, { onConflict: "category_id,locale" });
   if (e2) return back(e2.code === "23505" ? "Bu kısa ad başka bir kategoride kullanılıyor." : e2.message, false, "#kategoriler");
 
-  await audit(user.id, isNew ? "category.create" : "category.update", "categories", id, { theme: c.theme });
+  await audit(user.id, isNew ? "category.create" : "category.update", "categories", id, { theme, parent });
   refreshSite();
   back(isNew ? "Kategori eklendi." : "Kategori güncellendi.", true, "#kategoriler");
 }

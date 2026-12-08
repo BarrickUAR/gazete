@@ -10,7 +10,7 @@ const P = "/yonetim/sosyal";
 
 async function guard(back: string) {
   try {
-    return await assertStaff("editor");
+    return await assertStaff("social.manage");
   } catch {
     redirect(`${back}?hata=${encodeURIComponent("Bu işlem için editör yetkisi gerekir.")}`);
   }

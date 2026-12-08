@@ -6,6 +6,8 @@ import credits from "../../../public/img/credits.json";
 import type { Author, Category, Media, Post, RichDoc, SiteSettings, Tag, Translation } from "../types";
 import type { Locale } from "@/i18n/config";
 import { href } from "@/i18n/routes";
+import { DEFAULT_CATEGORIES } from "../menu-defaults";
+import { DEFAULT_LEGAL } from "../legal";
 
 const creditMap = credits as Record<string, { artist: string; license: string; source: string; title: string }>;
 
@@ -56,14 +58,7 @@ export const author: Author = {
   avatar: "/img/avatar.jpg",
 };
 
-const cat = (id: string, theme: Category["theme"], sort: number, slug: Record<Locale, string>, name: Record<Locale, string>): Category => ({ id, theme, sort, slug, name });
-
-export const categories: Category[] = [
-  cat("c-dis", "foreign", 1, { tr: "dis-haberler", en: "world", ar: "world" }, { tr: "Dış Haberler", en: "World", ar: "الأخبار الدولية" }),
-  cat("c-siyaset", "default", 2, { tr: "siyaset", en: "politics", ar: "politics" }, { tr: "Siyaset", en: "Politics", ar: "السياسة" }),
-  cat("c-guvenlik", "default", 3, { tr: "guvenlik", en: "security", ar: "security" }, { tr: "Güvenlik", en: "Security", ar: "الأمن" }),
-  cat("c-deprem", "default", 4, { tr: "deprem", en: "earthquake", ar: "earthquake" }, { tr: "Deprem", en: "Earthquake", ar: "الزلزال" }),
-];
+export const categories: Category[] = DEFAULT_CATEGORIES;
 const C = Object.fromEntries(categories.map((c) => [c.id, c])) as Record<string, Category>;
 
 const tag = (slug: string, tr: string, en: string, ar: string): Tag => ({ id: `t-${slug}`, slug, name: { tr, en, ar } });
@@ -257,6 +252,7 @@ export function premiumRest(post: Post, locale: Locale): RichDoc {
 }
 
 export const settings: SiteSettings = {
+  legal: DEFAULT_LEGAL,
   imprint: {
     tr: [
       { label: "İmtiyaz sahibi", value: "Çetiner Çetin" },

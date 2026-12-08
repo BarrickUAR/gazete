@@ -4,7 +4,12 @@
 // girdiler zod ile doğrulanır, kullanıcı başına hız sınırı uygulanır. Haber sayfaları statik kalır (ISR): canlı sayılar
 // /api/etkilesim/[id] üzerinden okunur, burada önbellek boşaltılmaz.
 import { z } from "zod";
+import { notifyPerm, notifyUsers, postInfo } from "@/lib/notify";
+import { postHref } from "@/lib/site";
+import type { Locale } from "@/i18n/config";
+import type { PostType } from "@/lib/types";
 import { currentUser, roleOf } from "@/lib/access";
+import { permsOf } from "@/lib/admin/perms";
 import { hasServiceRole, serviceClient } from "@/lib/supabase/clients";
 
 type Fail = { ok: false; error: "auth" | "unconfirmed" | "invalid" | "rate" | "unavailable" | "server" | "notfound" };
@@ -104,6 +109,8 @@ export async function addComment(input: { postId: string; body: string; parentId
 
   const meta = r.user.user_metadata ?? {};
   const { data: prof } = await db.from("profiles").select("display_name,avatar_url").eq("id", uid).maybeSingle();
+  const who = prof?.display_name || String(meta.display_name ?? meta.full_name ?? "").trim() || (r.user.email ?? "").split("@")[0];
+  await commentNotices(postId, data.id, uid, who, body, parentId);
   return {
     ok: true,
     comment: {
@@ -121,6 +128,18 @@ export async function addComment(input: { postId: string; body: string; parentId
   };
 }
 
+async function commentNotices(postId: string, commentId: number, actor: string, who: string, body: string, parentId: number | null) {
+  const info = await postInfo(postId);
+  const excerpt = body.length > 160 ? body.slice(0, 159).trimEnd() + "…" : body;
+  await notifyPerm("comments.moderate", { kind: "comment.new", actor, title: `${who}, “${info.title}” yazısına yorum yaptı`, body: excerpt, href: "/yonetim/yorumlar", entity: "comments", entityId: commentId });
+  if (parentId) {
+    const { data: parent } = await serviceClient().from("comments").select("user_id").eq("id", parentId).maybeSingle();
+    const lang = info.lang as Locale;
+    const to = info.slug ? `${postHref(lang, { type: info.type as PostType, t: { slug: info.slug } })}#yorumlar` : null;
+    await notifyUsers([parent?.user_id as string | undefined], { kind: "comment.reply", actor, title: `${who} yorumunuza yanıt verdi`, body: excerpt, href: to, entity: "comments", entityId: commentId });
+  }
+}
+
 /** Kendi yorumunu siler (yanıtları da gider). Editör/admin her yorumu siler. */
 export async function deleteComment(idRaw: number): Promise<{ ok: true } | Fail> {
   const id = z.coerce.number().int().positive().safeParse(idRaw);
@@ -131,7 +150,7 @@ export async function deleteComment(idRaw: number): Promise<{ ok: true } | Fail>
   const db = serviceClient();
   const { data: c } = await db.from("comments").select("id,user_id,post_id").eq("id", id.data).maybeSingle();
   if (!c) return { ok: false, error: "notfound" };
-  const editor = ["admin", "editor"].includes(roleOf(user));
+  const editor = permsOf(roleOf(user), user.app_metadata).includes("comments.moderate");
   if (c.user_id !== user.id && !editor) return { ok: false, error: "auth" };
   const { error } = await db.from("comments").delete().eq("id", id.data);
   if (error) return { ok: false, error: "server" };

@@ -1,6 +1,7 @@
 "use client";
 // Medya kütüphanesi: yükleme, arama, alt metin/altyazı/kredi düzenleme, adres kopyalama.
 import { useState } from "react";
+import { thumbUrl } from "@/lib/media-url";
 import { updateMedia } from "@/app/actions/media";
 import { UploadForm } from "./media-picker";
 import { btn, input, label } from "./ui";
@@ -36,8 +37,8 @@ export function MediaManager({ initial }: { initial: M[] }) {
       <div className="min-w-0">
         <div className="mb-3 flex flex-wrap items-center gap-3">
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Alt metin, altyazı ya da kredide ara…" className={`${input} max-w-sm`} />
-          <span className="text-[13px] text-muted tnum">{shown.length} dosya</span>
-          {missingAlt > 0 && <span className="rounded bg-[#fff4d6] px-2 py-0.5 text-[12.5px] text-[#7a5200]">{missingAlt} görselde alt metin eksik</span>}
+          <span className="text-[14px] text-muted tnum">{shown.length} dosya</span>
+          {missingAlt > 0 && <span className="rounded bg-[#fff4d6] px-2 py-0.5 text-[13.5px] text-[#7a5200]">{missingAlt} görselde alt metin eksik</span>}
         </div>
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {shown.map((m) => {
@@ -54,30 +55,30 @@ export function MediaManager({ initial }: { initial: M[] }) {
                   className={`block w-full overflow-hidden rounded-md border bg-bg-2 text-start ${sel?.id === m.id ? "border-accent" : "border-line hover:border-fg-3"}`}
                 >
                   {pdf ? (
-                    <span className="grid aspect-[4/3] place-items-center bg-bg-3 text-[13px] font-semibold text-fg-3">PDF</span>
+                    <span className="grid aspect-[4/3] place-items-center bg-bg-3 text-[14px] font-semibold text-fg-3">PDF</span>
                   ) : (
-                    <img src={m.url} alt="" loading="lazy" className="aspect-[4/3] w-full object-cover" />
+                    <img src={thumbUrl(m.url)} alt="" loading="lazy" decoding="async" className="aspect-[4/3] w-full object-cover" />
                   )}
-                  <span className={`block truncate px-2 py-1.5 text-[12px] ${m.alt ? "text-fg-3" : "text-[#a42828]"}`}>{m.alt || "Alt metin yok"}</span>
+                  <span className={`block truncate px-2 py-1.5 text-[13px] ${m.alt ? "text-fg-3" : "text-[#a42828]"}`}>{m.alt || "Alt metin yok"}</span>
                 </button>
               </li>
             );
           })}
         </ul>
-        {shown.length === 0 && <p className="py-12 text-center text-[14px] text-muted">Henüz dosya yok. Sağdaki formdan ilk görseli yükleyin.</p>}
+        {shown.length === 0 && <p className="py-12 text-center text-[15px] text-muted">Henüz dosya yok. Sağdaki formdan ilk görseli yükleyin.</p>}
       </div>
 
       <aside className="space-y-4">
         {sel && (
           <div className="rounded-lg border border-line bg-bg-2 p-4">
             <div className="mb-3 flex items-center justify-between">
-              <p className="text-[14px] font-semibold">Seçili dosya</p>
-              <button type="button" onClick={() => setSel(null)} className="text-[13px] text-muted hover:text-fg">
+              <p className="text-[15px] font-semibold">Seçili dosya</p>
+              <button type="button" onClick={() => setSel(null)} className="text-[14px] text-muted hover:text-fg">
                 Kapat
               </button>
             </div>
             {!sel.url.endsWith(".pdf") && <img src={sel.url} alt="" className="mb-3 w-full rounded-md" />}
-            <p className="mb-3 text-[12px] text-muted tnum">
+            <p className="mb-3 text-[13px] text-muted tnum">
               {sel.width && sel.height ? `${sel.width}×${sel.height} · ` : ""}
               {new Date(sel.created_at).toLocaleDateString("tr-TR")}
             </p>
@@ -109,12 +110,12 @@ export function MediaManager({ initial }: { initial: M[] }) {
                   Adresi kopyala
                 </button>
               </div>
-              {msg && <p className="text-[13px] text-fg-3">{msg}</p>}
+              {msg && <p className="text-[14px] text-fg-3">{msg}</p>}
             </form>
           </div>
         )}
         <div className="rounded-lg border border-line bg-bg-2 p-4">
-          <p className="mb-3 text-[14px] font-semibold">Yeni yükle</p>
+          <p className="mb-3 text-[15px] font-semibold">Yeni yükle</p>
           <UploadForm
             accept="image/jpeg,image/png,image/webp,image/avif,application/pdf"
             onDone={(m) => {

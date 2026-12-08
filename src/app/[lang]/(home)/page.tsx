@@ -74,7 +74,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
                 <TypeBadge lang={lang} post={lead} /> · {fmtDate(lang, lead.publishedAt)}
               </span>
             </p>
-            <h2 id="manset" className="balance mt-5 font-display text-[44px] font-medium italic leading-[0.98] tracking-[-0.02em] text-head sm:text-[68px] lg:text-[88px]">
+            <h2 id="manset" className="balance mt-5 font-display text-[32px] font-medium italic leading-[0.98] tracking-[-0.02em] text-head sm:text-[48px] lg:text-[60px]">
               <A href={postHref(lang, lead)} className="transition-colors duration-150 hover:text-accent">{lead.t.title}</A>
             </h2>
           </div>
@@ -171,7 +171,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
               <div>
                 <span className="mb-4 block h-[7px] w-[26px] bg-crimson" />
                 <p className="font-label text-[12.5px] font-semibold uppercase tracking-[0.1em] text-white/60">{d.foreign.issueOf}</p>
-                <h2 id="dis" className="mt-3 font-display text-[44px] leading-none sm:text-[60px]">{d.home.foreign}</h2>
+                <h2 id="dis" className="mt-3 font-display text-[32px] leading-none sm:text-[44px]">{d.home.foreign}</h2>
               </div>
               <A href={href(lang, "foreign")} className="bg-crimson px-4 py-2.5 font-ui text-[13px] font-semibold text-white hover:bg-[#a81f26]">
                 {d.foreign.more} <span aria-hidden className="inline-block rtl:-scale-x-100">→</span>
@@ -254,7 +254,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
           </div>
           <div className="lg:col-span-7 lg:col-start-6">
             <p className="font-label text-[12px] font-semibold uppercase tracking-[0.14em] text-accent">{d.nav.about}</p>
-            <h2 className="mt-4 font-display text-[50px] font-medium italic leading-[0.95] tracking-[-0.02em] sm:text-[72px]">Çetiner Çetin</h2>
+            <h2 className="mt-4 font-display text-[36px] font-medium italic leading-[0.95] tracking-[-0.02em] sm:text-[50px]">Çetiner Çetin</h2>
             <p className="mt-4 font-label text-[13px] font-semibold uppercase tracking-[0.08em] opacity-70">{lead.author.role[lang]} · Habertürk</p>
             <div className="mt-9 flex flex-wrap gap-3 font-label text-[13px] font-semibold uppercase tracking-[0.08em]">
               <A href={href(lang, "about")} className="bg-bg px-5 py-3 text-fg transition-opacity hover:opacity-90">{d.nav.about}</A>

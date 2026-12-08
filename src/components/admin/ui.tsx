@@ -14,43 +14,45 @@ const tone: Record<PostStatus, string> = {
 };
 
 export function StatusBadge({ status }: { status: PostStatus }) {
-  return <span className={`inline-block rounded px-1.5 py-0.5 text-[12px] font-medium ${tone[status]}`}>{STATUS_LABEL[status]}</span>;
+  return <span className={`inline-block whitespace-nowrap rounded-md px-2 py-0.5 text-[13px] font-medium ${tone[status]}`}>{STATUS_LABEL[status]}</span>;
 }
 
 export function PageHead({ title, sub, actions }: { title: string; sub?: string; actions?: ReactNode }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-      <div>
-        <h1 className="text-[24px] font-semibold tracking-[-0.01em]">{title}</h1>
-        {sub && <p className="mt-1 text-[14px] text-muted">{sub}</p>}
+    <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
+      <div className="min-w-0 max-w-[80ch]">
+        <h1 className="text-[28px] font-semibold leading-[1.2] tracking-[-0.015em] sm:text-[30px]">{title}</h1>
+        {sub && <p className="mt-1.5 text-[16px] leading-[1.5] text-fg-3">{sub}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
     </div>
   );
 }
 
-export function Card({ title, children, className = "", aside }: { title?: string; children: ReactNode; className?: string; aside?: ReactNode }) {
+export function Card({ title, children, className = "", aside, flush = false }: { title?: string; children: ReactNode; className?: string; aside?: ReactNode; flush?: boolean }) {
   return (
-    <section className={`rounded-lg border border-line bg-bg-2 ${className}`}>
+    <section className={`rounded-xl border border-line bg-bg-2 shadow-[0_1px_2px_rgb(16_24_40/0.04)] ${className}`}>
       {title && (
-        <div className="flex items-center justify-between border-b border-line px-4 py-3">
-          <h2 className="text-[14px] font-semibold">{title}</h2>
+        <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-4">
+          <h2 className="text-[17px] font-semibold">{title}</h2>
           {aside}
         </div>
       )}
-      <div className="p-4">{children}</div>
+      <div className={flush ? "" : "p-5"}>{children}</div>
     </section>
   );
 }
 
+const btnBase = "inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-4 py-2 text-[15px] font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50";
 export const btn = {
-  primary: "inline-flex items-center justify-center rounded-md bg-accent px-3.5 py-2 text-[14px] font-medium text-accent-fg hover:opacity-90 disabled:opacity-50",
-  secondary: "inline-flex items-center justify-center rounded-md border border-line-2 bg-bg-2 px-3.5 py-2 text-[14px] font-medium text-fg-2 hover:border-fg-3 disabled:opacity-50",
-  danger: "inline-flex items-center justify-center rounded-md border border-[#e7b4b4] bg-bg-2 px-3.5 py-2 text-[14px] font-medium text-[#a42828] hover:bg-[#fdf2f2] disabled:opacity-50",
+  primary: `${btnBase} bg-accent text-accent-fg hover:bg-[#184f9f]`,
+  secondary: `${btnBase} border border-line-2 bg-bg-2 text-fg-2 hover:border-fg-3 hover:bg-bg`,
+  danger: `${btnBase} border border-[#e7b4b4] bg-bg-2 text-[#a42828] hover:bg-[#fdf2f2]`,
 };
 
-export const input = "w-full rounded-md border border-line-2 bg-bg-2 px-3 py-2 text-[14px] text-fg placeholder:text-muted focus:border-accent focus:outline-none";
-export const label = "mb-1 block text-[12.5px] font-medium text-fg-3";
+export const input =
+  "w-full rounded-lg border border-line-2 bg-bg-2 px-3.5 py-2.5 text-[16px] text-fg placeholder:text-muted transition-colors duration-150 focus:border-accent focus:outline-none focus:ring-3 focus:ring-accent/15";
+export const label = "mb-1.5 block text-[14.5px] font-medium text-fg-2";
 
 export function fmtAdminDate(iso: string | null | undefined) {
   if (!iso) return "—";
@@ -60,7 +62,7 @@ export function fmtAdminDate(iso: string | null | undefined) {
 export function EmptyRow({ cols, children }: { cols: number; children: ReactNode }) {
   return (
     <tr>
-      <td colSpan={cols} className="px-4 py-10 text-center text-[14px] text-muted">
+      <td colSpan={cols} className="px-4 py-12 text-center text-[16px] text-muted">
         {children}
       </td>
     </tr>
@@ -74,14 +76,14 @@ export function Flash({ sp }: { sp: Record<string, string | string[] | undefined
   const err = one(sp.hata);
   if (!ok && !err) return null;
   return (
-    <p role={err ? "alert" : "status"} className={`mb-5 rounded-md border px-4 py-3 text-[14px] ${err ? "border-[#e7b4b4] bg-[#fdf2f2] text-[#a42828]" : "border-[#b5dcc3] bg-[#eef8f1] text-[#17663a]"}`}>
+    <p role={err ? "alert" : "status"} className={`mb-6 rounded-lg border px-4 py-3.5 text-[16px] ${err ? "border-[#e7b4b4] bg-[#fdf2f2] text-[#a42828]" : "border-[#b5dcc3] bg-[#eef8f1] text-[#17663a]"}`}>
       {err ?? ok}
     </p>
   );
 }
 
-export const th = "px-4 py-2.5 text-start text-[12px] font-medium uppercase tracking-[0.06em] text-muted";
-export const td = "px-4 py-2.5 align-top";
+export const th = "whitespace-nowrap px-4 py-3 text-start text-[13px] font-semibold uppercase tracking-[0.05em] text-muted";
+export const td = "px-4 py-3.5 align-top text-[15.5px]";
 
 /** Kişi avatarı: fotoğraf yoksa baş harfler. */
 export function PersonAvatar({ name, src, size = 32 }: { name: string; src?: string | null; size?: number }) {
@@ -113,6 +115,6 @@ export const SUB_TONE: Record<string, string> = {
   pending: "bg-bg-3 text-muted",
 };
 export function SubBadge({ status }: { status: string | null | undefined }) {
-  if (!status) return <span className="text-[12.5px] text-muted">—</span>;
-  return <span className={`inline-block rounded px-1.5 py-0.5 text-[12px] font-medium ${SUB_TONE[status] ?? "bg-bg-3 text-fg-3"}`}>{SUB_LABEL[status] ?? status}</span>;
+  if (!status) return <span className="text-[14px] text-muted">—</span>;
+  return <span className={`inline-block whitespace-nowrap rounded-md px-2 py-0.5 text-[13px] font-medium ${SUB_TONE[status] ?? "bg-bg-3 text-fg-3"}`}>{SUB_LABEL[status] ?? status}</span>;
 }

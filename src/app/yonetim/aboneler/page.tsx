@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { grantAccess } from "@/app/actions/admin";
 import { btn, Card, EmptyRow, Flash, fmtAdminDate, input, label, PageHead, td, th } from "@/components/admin/ui";
-import { can, requireStaff } from "@/lib/admin/auth";
+import { requireStaff } from "@/lib/admin/auth";
 import { serviceClient } from "@/lib/supabase/clients";
 import { VForm } from "@/components/form-kit";
 
@@ -25,7 +25,7 @@ const PROV: Record<string, string> = { iyzico: "iyzico", paytr: "PayTR", manual:
 const inDays = (n: number) => new Date(Date.now() + n * 864e5).toISOString();
 
 export default async function Subscribers({ searchParams }: PageProps<"/yonetim/aboneler">) {
-  const { role } = await requireStaff("editor");
+  const { perms } = await requireStaff("subscribers.view", "/yonetim/aboneler");
   const sp = await searchParams;
   const f = typeof sp.durum === "string" && (ST as readonly string[]).includes(sp.durum) ? (sp.durum as St) : null;
   const db = serviceClient();
@@ -50,19 +50,19 @@ export default async function Subscribers({ searchParams }: PageProps<"/yonetim/
       <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {(["trialing", "active", "past_due", "canceled"] as St[]).map((s) => (
           <Link key={s} href={`/yonetim/aboneler?durum=${s}`} className="rounded-lg border border-line bg-bg-2 px-4 py-3 hover:border-fg-3">
-            <p className="text-[12.5px] text-muted">{ST_LABEL[s]}</p>
+            <p className="text-[13.5px] text-muted">{ST_LABEL[s]}</p>
             <p className="mt-1 text-[24px] font-semibold tnum">{counts[s]}</p>
           </Link>
         ))}
       </div>
       {(endingTrials ?? 0) > 0 && (
-        <p className="mb-5 rounded-md border border-line bg-bg-2 px-4 py-3 text-[14px] text-fg-3">
+        <p className="mb-5 rounded-md border border-line bg-bg-2 px-4 py-3 text-[15px] text-fg-3">
           Önümüzdeki 14 günde <b className="text-fg">{endingTrials}</b> okurun ücretsiz denemesi bitiyor; bitişte kayıtlı karttan otomatik ücret alınır.
         </p>
       )}
       <div className="grid gap-6 xl:grid-cols-[1fr_320px]">
         <div className="min-w-0">
-          <nav className="mb-3 flex flex-wrap gap-1 text-[13.5px]" aria-label="Durum filtresi">
+          <nav className="mb-3 flex flex-wrap gap-1 text-[14.5px]" aria-label="Durum filtresi">
             <Link href="/yonetim/aboneler" className={`rounded px-3 py-1.5 ${!f ? "bg-fg text-bg" : "text-fg-3 hover:text-fg"}`}>Tümü</Link>
             {ST.map((s) => (
               <Link key={s} href={`/yonetim/aboneler?durum=${s}`} className={`rounded px-3 py-1.5 ${f === s ? "bg-fg text-bg" : "text-fg-3 hover:text-fg"}`}>
@@ -71,7 +71,7 @@ export default async function Subscribers({ searchParams }: PageProps<"/yonetim/
             ))}
           </nav>
           <div className="overflow-x-auto rounded-lg border border-line bg-bg-2">
-            <table className="w-full min-w-[720px] text-[14px]">
+            <table className="w-full min-w-[720px] text-[15px]">
               <thead className="border-b border-line">
                 <tr>
                   <th className={th}>Okur</th>
@@ -89,19 +89,19 @@ export default async function Subscribers({ searchParams }: PageProps<"/yonetim/
                     <tr key={s.id}>
                       <td className={td}>
                         <p className="font-medium">{p?.display_name || p?.email?.split("@")[0] || "—"}</p>
-                        <p className="text-[12.5px] text-muted">{p?.email}</p>
+                        <p className="text-[13.5px] text-muted">{p?.email}</p>
                       </td>
                       <td className={td}>
-                        <span className={`inline-block rounded px-1.5 py-0.5 text-[12px] font-medium ${ST_TONE[s.status as St]}`}>{ST_LABEL[s.status as St] ?? s.status}</span>
-                        {s.cancel_at_period_end && s.status !== "canceled" && s.provider !== "manual" && <p className="mt-1 text-[12px] text-muted">Dönem sonunda bitecek</p>}
+                        <span className={`inline-block rounded px-1.5 py-0.5 text-[13px] font-medium ${ST_TONE[s.status as St]}`}>{ST_LABEL[s.status as St] ?? s.status}</span>
+                        {s.cancel_at_period_end && s.status !== "canceled" && s.provider !== "manual" && <p className="mt-1 text-[13px] text-muted">Dönem sonunda bitecek</p>}
                       </td>
-                      <td className={`${td} text-[13px]`}>
+                      <td className={`${td} text-[14px]`}>
                         {s.plan === "yearly" ? "Yıllık" : "Aylık"}
-                        <p className="text-[12px] text-muted">{PROV[s.provider] ?? s.provider}</p>
+                        <p className="text-[13px] text-muted">{PROV[s.provider] ?? s.provider}</p>
                       </td>
-                      <td className={`${td} text-[13px] tnum`}>{fmtAdminDate(s.trial_end)}</td>
-                      <td className={`${td} text-[13px] tnum`}>{fmtAdminDate(s.current_period_end)}</td>
-                      <td className={`${td} text-[13px] text-fg-3 tnum`}>{fmtAdminDate(s.created_at)}</td>
+                      <td className={`${td} text-[14px] tnum`}>{fmtAdminDate(s.trial_end)}</td>
+                      <td className={`${td} text-[14px] tnum`}>{fmtAdminDate(s.current_period_end)}</td>
+                      <td className={`${td} text-[14px] text-fg-3 tnum`}>{fmtAdminDate(s.created_at)}</td>
                     </tr>
                   );
                 })}
@@ -110,11 +110,11 @@ export default async function Subscribers({ searchParams }: PageProps<"/yonetim/
             </table>
           </div>
         </div>
-        {can(role, "admin") && (
+        {perms.includes("subscribers.grant") && (
           <aside>
             <Card title="Ücretsiz erişim tanımla">
               <VForm action={grantAccess} className="space-y-3">
-                <p className="text-[13px] text-fg-3">Basın, akademisyen ya da kurum için ödeme almadan süreli erişim. Okurun önce sitede hesap açmış olması gerekir.</p>
+                <p className="text-[14px] text-fg-3">Basın, akademisyen ya da kurum için ödeme almadan süreli erişim. Okurun önce sitede hesap açmış olması gerekir.</p>
                 <label className="block">
                   <span className={label}>Okurun e-postası</span>
                   <input name="email" type="email" required maxLength={200} autoComplete="off" spellCheck={false} className={input} />

@@ -1,6 +1,7 @@
 "use server";
 // Herkese açık formlar: iletişim/ihbar ve bülten. zod doğrulama + bal küpü alanı + IP başına basit sınır.
 import { headers } from "next/headers";
+import { notifyPerm } from "@/lib/notify";
 import { z } from "zod";
 import { locales } from "@/i18n/config";
 import { hasServiceRole, serviceClient } from "@/lib/supabase/clients";
@@ -37,7 +38,10 @@ export async function sendContact(_prev: FormState, fd: FormData): Promise<FormS
   const { website: _w, ...row } = parsed.data;
   void _w;
   const { error } = await serviceClient().from("contact_messages").insert(row);
-  return error ? { ok: false, error: "server" } : { ok: true };
+  if (error) return { ok: false, error: "server" };
+  const KIND = { ihbar: "Haber ihbarı", basin: "Basın talebi", genel: "Mesaj" } as const;
+  await notifyPerm("messages.view", { kind: "message.new", title: `Yeni ${KIND[row.kind].toLocaleLowerCase("tr")}: ${row.name}`, body: row.message.slice(0, 200), href: "/yonetim/mesajlar", entity: "contact_messages" });
+  return { ok: true };
 }
 
 const News = z.object({
@@ -77,5 +81,7 @@ export async function sendTip(_prev: FormState, fd: FormData): Promise<FormState
   const { error } = await serviceClient()
     .from("contact_messages")
     .insert({ kind: "ihbar", name: t.name || "İsimsiz", email: t.email, message });
-  return error ? { ok: false, error: "server" } : { ok: true };
+  if (error) return { ok: false, error: "server" };
+  await notifyPerm("messages.view", { kind: "message.new", title: `Yeni haber ihbarı: ${t.what.slice(0, 120)}`, body: `${t.name || "İsimsiz"}${t.where ? ` · ${t.where}` : ""}`, href: "/yonetim/mesajlar", entity: "contact_messages" });
+  return { ok: true };
 }

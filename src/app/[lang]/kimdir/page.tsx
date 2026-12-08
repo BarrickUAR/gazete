@@ -55,7 +55,7 @@ export default async function About({ params }: PageProps<"/[lang]/kimdir">) {
           </div>
           <div className="lg:col-span-7">
             <p className="font-mono text-[11.5px] uppercase tracking-[0.14em] text-accent">■ {d.about.title}</p>
-            <h1 className="mt-5 font-display text-[56px] font-medium italic leading-[0.92] tracking-[-0.02em] text-head sm:text-[96px]">Çetiner Çetin</h1>
+            <h1 className="mt-5 font-display text-[40px] font-medium italic leading-[0.92] tracking-[-0.02em] text-head sm:text-[64px]">Çetiner Çetin</h1>
             <p className="mt-5 font-label text-[14px] font-semibold uppercase tracking-[0.08em] text-fg-3">{author.role[lang]} · Habertürk</p>
             <div className="mt-8 space-y-5">
               {about.bio.map((b, i) => (
@@ -127,7 +127,7 @@ export default async function About({ params }: PageProps<"/[lang]/kimdir">) {
         <Container className="grid gap-10 py-16 lg:grid-cols-12">
           <div className="lg:col-span-4">
             <Label accent>{d.about.contact}</Label>
-            <h2 className="mt-3 font-display text-[40px] italic leading-none text-head sm:text-[52px]">{d.about.contact}</h2>
+            <h2 className="mt-3 font-display text-[40px] italic leading-none text-head sm:text-[38px]">{d.about.contact}</h2>
             <p className="mt-4 max-w-[36ch] text-[16px] leading-[1.6] text-fg-3">{d.about.contactText}</p>
           </div>
           <div className="lg:col-span-7 lg:col-start-6">

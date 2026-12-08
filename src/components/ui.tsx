@@ -4,6 +4,7 @@ import { getDict } from "@/i18n/dict";
 import { fmtDate, fmtNum, postHref } from "@/lib/site";
 import type { LocalizedPost, Media } from "@/lib/types";
 import { A } from "@/components/a";
+import { srcSetOf } from "@/lib/media-url";
 
 export function Label({ children, accent = false, className = "" }: { children: ReactNode; accent?: boolean; className?: string }) {
   return <p className={`font-label text-[12px] font-semibold uppercase tracking-[0.14em] ${accent ? "text-accent" : "text-muted"} ${className}`}>{children}</p>;
@@ -15,7 +16,7 @@ export function SectionTitle({ kicker, title, aside, as = "h2" }: { kicker?: str
     <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-t border-line-2 pt-5">
       <div>
         {kicker && <Label accent>{kicker}</Label>}
-        <H className="mt-3 font-display text-[40px] font-medium italic leading-[0.98] tracking-[-0.015em] text-head sm:text-[54px]">{title}</H>
+        <H className="mt-3 font-display text-[40px] font-medium italic leading-[0.98] tracking-[-0.015em] text-head sm:text-[40px]">{title}</H>
       </div>
       {aside}
     </div>
@@ -30,18 +31,24 @@ export function MoreLink({ to, children }: { to: string; children: ReactNode }) 
   );
 }
 
+/**
+ * Kapak görseli. Panelden yüklenen görsellerin küçük boyları varsa srcset kurulur; tarayıcı ekrana uygun olanı indirir
+ * (kartta 480/960px, manşette asıl boy). sizes verilmezse kart varsayımı: telefonda tam genişlik, masaüstünde ~1/3.
+ */
 export function Cover({ media, className = "", sizes = "", eager = false, gray = false }: { media: Media | null; className?: string; sizes?: string; eager?: boolean; gray?: boolean }) {
   if (!media) return <div className={`bg-bg-3 ${className}`} aria-hidden />;
+  const srcSet = srcSetOf(media.url, media.width);
   return (
     <img
       src={media.url}
+      srcSet={srcSet}
       alt={media.alt}
       width={media.width ?? undefined}
       height={media.height ?? undefined}
       loading={eager ? "eager" : "lazy"}
       fetchPriority={eager ? "high" : undefined}
       decoding="async"
-      sizes={sizes || undefined}
+      sizes={srcSet ? sizes || (eager ? "100vw" : "(min-width: 1024px) 34vw, (min-width: 640px) 50vw, 100vw") : undefined}
       className={`object-cover ${gray ? "grayscale contrast-[1.1]" : ""} ${className}`}
     />
   );
@@ -133,7 +140,7 @@ export function PostRow({ lang, post, index }: { lang: Locale; post: LocalizedPo
           </div>
         </div>
         <A href={to} tabIndex={-1} aria-hidden className="row-span-1 self-start overflow-hidden sm:row-span-1">
-          <Cover media={post.cover} className="aspect-[4/3] w-full" />
+          <Cover media={post.cover} sizes="(min-width: 640px) 260px, 100vw" className="aspect-[4/3] w-full" />
         </A>
       </article>
     </li>
@@ -152,7 +159,7 @@ export function PostCard({ lang, post, ratio = "aspect-[16/10]", big = false, gr
         <Label>
           <TypeBadge lang={lang} post={post} /> · {post.category.name[lang]}
         </Label>
-        <h3 className={`balance mt-2.5 font-display font-medium leading-[1.08] text-head ${big ? "text-[34px] tracking-[-0.015em] sm:text-[44px]" : "text-[23px]"}`}>
+        <h3 className={`balance mt-2.5 font-display font-medium leading-[1.08] text-head ${big ? "text-[34px] tracking-[-0.015em] sm:text-[32px]" : "text-[23px]"}`}>
           <A href={to} className="decoration-accent decoration-1 underline-offset-4 group-hover:underline">{post.t.title}</A>
         </h3>
         {big && post.t.dek && <p className="pretty mt-4 max-w-[60ch] text-[16px] leading-[1.65] text-fg-3">{post.t.dek}</p>}

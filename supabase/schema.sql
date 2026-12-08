@@ -53,6 +53,11 @@ create table if not exists public.category_translations (
   primary key (category_id, locale),
   unique (locale, slug)
 );
+-- Bölüm hiyerarşisi: alt başlıklar (ör. Diplomasi ve Dış Politika › Orta Doğu) üst bölüme bağlanır;
+-- üst menüde yalnız in_menu işaretli ana bölümler görünür (sıra: sort).
+alter table public.categories add column if not exists parent_id text references public.categories (id) on delete set null;
+alter table public.categories add column if not exists in_menu boolean not null default false;
+create index if not exists categories_parent_idx on public.categories (parent_id);
 
 create table if not exists public.tags (
   id text primary key default gen_random_uuid()::text,
@@ -484,9 +489,73 @@ drop policy if exists likes_self on public.post_likes;     create policy likes_s
 drop policy if exists comments_read on public.comments;
 create policy comments_read on public.comments for select using (status = 'visible' or (select public.is_editor()));
 
+-- ───────────────────────── Bildirimler ─────────────────────────
+-- Kişi başına satır (alıcı = recipient). Panelde ekip (onaya gönderilen yazı, yeni yorum, mesaj, abonelik…),
+-- sitede okur (yorumuna yanıt, abonelik durumu) bildirimleri. Yazma yalnız sunucuda (service_role, lib/notify.ts);
+-- okuma/okundu işaretleme /api/bildirimler üzerinden, oturumdaki kullanıcının kendi satırlarıyla sınırlı.
+create table if not exists public.notifications (
+  id bigint generated always as identity primary key,
+  recipient uuid not null references auth.users (id) on delete cascade,
+  kind text not null,                    -- post.review, post.returned, post.published, comment.new, comment.reply, message.new, sub.new, sub.canceled, team.access …
+  title text not null,
+  body text,
+  href text,                             -- tıklanınca gidilecek site içi yol
+  actor uuid references auth.users (id) on delete set null,
+  entity text,
+  entity_id text,
+  created_at timestamptz not null default now(),
+  read_at timestamptz
+);
+create index if not exists notif_inbox_idx on public.notifications (recipient, created_at desc);
+create index if not exists notif_unread_idx on public.notifications (recipient) where read_at is null;
+create index if not exists notif_created_idx on public.notifications (created_at);
+alter table public.notifications enable row level security;  alter table public.notifications force row level security;
+drop policy if exists notif_self on public.notifications;
+create policy notif_self on public.notifications for select using (recipient = (select auth.uid()));
+
+-- ───────────────────────── Menü bölümleri (varsayılan yapı) ─────────────────────────
+-- Müşteri kararı: ana bölüm "Diplomasi ve Dış Politika" (+ alt başlıklar), ardından Siyaset, Ekonomi, Güncel Politika;
+-- "Haberler" kodda sabit rota. Yalnız EKSİK kayıtlar eklenir (on conflict do nothing) → panelde yapılan
+-- değişiklikler bu dosya yeniden çalıştırılınca ezilmez. Eski "Dış Haberler" adı bir kez yeni ada çevrilir.
+insert into public.categories (id, theme, sort, parent_id, in_menu) values
+  ('c-dis', 'foreign', 1, null, true),
+  ('c-siyaset', 'default', 2, null, true),
+  ('c-ekonomi', 'default', 3, null, true),
+  ('c-guncel-politika', 'default', 4, null, true),
+  ('c-orta-dogu', 'foreign', 11, 'c-dis', false),
+  ('c-avrupa-nato', 'foreign', 12, 'c-dis', false),
+  ('c-abd', 'foreign', 13, 'c-dis', false),
+  ('c-rusya-ukrayna', 'foreign', 14, 'c-dis', false),
+  ('c-kafkasya', 'foreign', 15, 'c-dis', false),
+  ('c-asya-pasifik', 'foreign', 16, 'c-dis', false),
+  ('c-afrika', 'foreign', 17, 'c-dis', false)
+on conflict (id) do nothing;
+
+-- Menü işareti hiç kullanılmamışsa (ilk geçiş) ana bölümler işaretlenir.
+update public.categories set in_menu = true
+where id in ('c-dis', 'c-siyaset', 'c-ekonomi', 'c-guncel-politika')
+  and not exists (select 1 from public.categories where in_menu);
+
+insert into public.category_translations (category_id, locale, slug, name) values
+  ('c-dis', 'tr', 'diplomasi-ve-dis-politika', 'Diplomasi ve Dış Politika'),
+  ('c-dis', 'en', 'diplomacy', 'Diplomacy & Foreign Policy'),
+  ('c-dis', 'ar', 'diplomacy', 'الدبلوماسية والسياسة الخارجية'),
+  ('c-ekonomi', 'tr', 'ekonomi', 'Ekonomi'), ('c-ekonomi', 'en', 'economy', 'Economy'), ('c-ekonomi', 'ar', 'economy', 'الاقتصاد'),
+  ('c-guncel-politika', 'tr', 'guncel-politika', 'Güncel Politika'), ('c-guncel-politika', 'en', 'current-affairs', 'Current Affairs'), ('c-guncel-politika', 'ar', 'current-affairs', 'الشؤون الجارية'),
+  ('c-orta-dogu', 'tr', 'orta-dogu', 'Orta Doğu'), ('c-orta-dogu', 'en', 'middle-east', 'Middle East'), ('c-orta-dogu', 'ar', 'middle-east', 'الشرق الأوسط'),
+  ('c-avrupa-nato', 'tr', 'avrupa-ve-nato', 'Avrupa ve NATO'), ('c-avrupa-nato', 'en', 'europe-nato', 'Europe & NATO'), ('c-avrupa-nato', 'ar', 'europe-nato', 'أوروبا والناتو'),
+  ('c-abd', 'tr', 'abd-ve-amerika', 'ABD ve Amerika'), ('c-abd', 'en', 'us-americas', 'US & Americas'), ('c-abd', 'ar', 'us-americas', 'الولايات المتحدة والأمريكتان'),
+  ('c-rusya-ukrayna', 'tr', 'rusya-ve-ukrayna', 'Rusya ve Ukrayna'), ('c-rusya-ukrayna', 'en', 'russia-ukraine', 'Russia & Ukraine'), ('c-rusya-ukrayna', 'ar', 'russia-ukraine', 'روسيا وأوكرانيا'),
+  ('c-kafkasya', 'tr', 'kafkasya-ve-orta-asya', 'Kafkasya ve Orta Asya'), ('c-kafkasya', 'en', 'caucasus-central-asia', 'Caucasus & Central Asia'), ('c-kafkasya', 'ar', 'caucasus-central-asia', 'القوقاز وآسيا الوسطى'),
+  ('c-asya-pasifik', 'tr', 'asya-pasifik', 'Asya-Pasifik'), ('c-asya-pasifik', 'en', 'asia-pacific', 'Asia-Pacific'), ('c-asya-pasifik', 'ar', 'asia-pacific', 'آسيا والمحيط الهادئ'),
+  ('c-afrika', 'tr', 'afrika', 'Afrika'), ('c-afrika', 'en', 'africa', 'Africa'), ('c-afrika', 'ar', 'africa', 'أفريقيا')
+on conflict (category_id, locale) do update set slug = excluded.slug, name = excluded.name
+  where public.category_translations.name in ('Dış Haberler', 'World', 'الأخبار الدولية');
+
 -- ───────────────────────── Depolama ─────────────────────────
 -- Şimdilik Supabase Storage (R2'ye geçişte yalnız app/actions/media.ts değişir):
---   media   → herkese açık kova; görseller tarayıcıda WebP'ye çevrilip en fazla 2000 px olarak yüklenir,
+--   media   → herkese açık kova; görseller tarayıcıda WebP'ye çevrilip en fazla 2000 px olarak yüklenir, yanında
+--             480/960 px kopyaları (<id>_v480-960-w480.webp; srcset için, bkz. lib/media-url.ts),
 --             Cache-Control 1 yıl (dosya adları benzersiz, üzerine yazılmaz).
 --   avatars → herkese açık kova; profil fotoğrafları <kullanıcı-id>/<rastgele>.webp, tarayıcıda 256 px kareye kırpılır.
 --   reports → ÖZEL kova; rapor PDF'leri. Yalnız sunucu (service_role) okur, /api/rapor/[id]/pdf abonelik kontrolüyle akıtır.

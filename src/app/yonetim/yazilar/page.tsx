@@ -23,7 +23,7 @@ const SORT = { guncel: "Son güncellenen", yayin: "Son yayınlanan", begeni: "En
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
 export default async function Posts({ searchParams }: PageProps<"/yonetim/yazilar">) {
-  await requireStaff("author");
+  await requireStaff("posts.write", "/yonetim/yazilar");
   const sp = await searchParams;
   const q = Q.parse({ durum: one(sp.durum) || undefined, tur: one(sp.tur) || undefined, q: one(sp.q) ?? "", s: one(sp.s) ?? 1, sira: one(sp.sira) ?? "guncel" });
   let ids = q.q ? await searchPostIds(q.q) : undefined;
@@ -59,7 +59,7 @@ export default async function Posts({ searchParams }: PageProps<"/yonetim/yazila
       <PageHead title="Yazılar" sub={`${total} kayıt`} actions={<Link href="/yonetim/yazilar/yeni" className={btn.primary}>Yeni yazı</Link>} />
       <div className="mb-4 flex flex-wrap gap-1">
         {([undefined, "draft", "review", "scheduled", "published", "archived"] as (PostStatus | undefined)[]).map((s) => (
-          <Link key={s ?? "all"} href={link({ durum: s ?? "" })} className={`rounded-md px-3 py-1.5 text-[13.5px] ${q.durum === s ? "bg-fg text-bg" : "bg-bg-2 text-fg-3 hover:text-fg"} border border-line`}>
+          <Link key={s ?? "all"} href={link({ durum: s ?? "" })} className={`rounded-md px-3 py-1.5 text-[14.5px] ${q.durum === s ? "bg-fg text-bg" : "bg-bg-2 text-fg-3 hover:text-fg"} border border-line`}>
             {s ? STATUS_LABEL[s] : "Tümü"}
           </Link>
         ))}
@@ -82,9 +82,9 @@ export default async function Posts({ searchParams }: PageProps<"/yonetim/yazila
         <button className={btn.secondary}>Uygula</button>
       </form>
       <div className="overflow-x-auto rounded-lg border border-line bg-bg-2">
-        <table className="w-full min-w-[900px] text-[14px]">
+        <table className="w-full min-w-[900px] text-[15px]">
           <thead>
-            <tr className="border-b border-line text-start text-[12.5px] text-muted">
+            <tr className="border-b border-line text-start text-[13.5px] text-muted">
               <th className="px-4 py-2.5 text-start font-medium">Başlık</th>
               <th className="px-4 py-2.5 text-start font-medium">Tür</th>
               <th className="px-4 py-2.5 text-start font-medium">Yazar</th>
@@ -100,13 +100,13 @@ export default async function Posts({ searchParams }: PageProps<"/yonetim/yazila
               <tr key={r.id} className="border-b border-line last:border-0 hover:bg-bg">
                 <td className="px-4 py-2.5">
                   <Link href={`/yonetim/yazilar/${r.id}`} className="font-medium hover:text-accent">{trTitle(r)}</Link>
-                  {r.is_premium && <span className="ms-2 rounded bg-bg-3 px-1.5 py-0.5 text-[11.5px] text-fg-3">Kilitli</span>}
-                  {r.category?.theme === "foreign" && <span className="ms-1 rounded bg-[#0f2440] px-1.5 py-0.5 text-[11.5px] text-white">Dış</span>}
+                  {r.is_premium && <span className="ms-2 rounded bg-bg-3 px-1.5 py-0.5 text-[12.5px] text-fg-3">Kilitli</span>}
+                  {r.category?.theme === "foreign" && <span className="ms-1 rounded bg-[#0f2440] px-1.5 py-0.5 text-[12.5px] text-white">Dış</span>}
                 </td>
                 <td className="px-4 py-2.5 text-fg-3">{TYPE_LABEL[r.type]}</td>
-                <td className="px-4 py-2.5 text-[13px] text-fg-3">{r.author?.name ?? "—"}</td>
+                <td className="px-4 py-2.5 text-[14px] text-fg-3">{r.author?.name ?? "—"}</td>
                 <td className="px-4 py-2.5">
-                  <span className="flex gap-1 font-mono text-[11.5px] uppercase">
+                  <span className="flex gap-1 font-mono text-[12.5px] uppercase">
                     {locales.map((l) => (
                       <span key={l} className={r.post_translations.some((t) => t.locale === l) ? "text-fg" : "text-line-2"}>{l}</span>
                     ))}
@@ -115,7 +115,7 @@ export default async function Posts({ searchParams }: PageProps<"/yonetim/yazila
                 <td className="px-4 py-2.5">
                   <StatusBadge status={r.status} />
                 </td>
-                <td className="px-4 py-2.5 text-end text-[12.5px] text-fg-3 tnum">
+                <td className="px-4 py-2.5 text-end text-[13.5px] text-fg-3 tnum">
                   {(() => {
                     const x = stats.get(r.id);
                     if (!x || (!x.likes && !x.comments)) return <span className="text-muted">—</span>;
@@ -126,7 +126,7 @@ export default async function Posts({ searchParams }: PageProps<"/yonetim/yazila
                     );
                   })()}
                 </td>
-                <td className="px-4 py-2.5 text-end text-[12.5px] text-muted tnum">
+                <td className="px-4 py-2.5 text-end text-[13.5px] text-muted tnum">
                   {fmtAdminDate(r.status === "scheduled" ? r.publish_at : r.published_at ?? r.updated_at)}
                 </td>
               </tr>
@@ -135,7 +135,7 @@ export default async function Posts({ searchParams }: PageProps<"/yonetim/yazila
         </table>
       </div>
       {pages > 1 && (
-        <div className="mt-4 flex items-center justify-between text-[14px]">
+        <div className="mt-4 flex items-center justify-between text-[15px]">
           {q.s > 1 ? <Link href={link({ s: q.s - 1 })} className={btn.secondary}>Önceki</Link> : <span />}
           <span className="text-muted tnum">{q.s} / {pages}</span>
           {q.s < pages ? <Link href={link({ s: q.s + 1 })} className={btn.secondary}>Sonraki</Link> : <span />}

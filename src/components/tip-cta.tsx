@@ -105,7 +105,7 @@ export function TipCta({ lang }: { lang: Locale }) {
             <div className="flex flex-col justify-between gap-8 lg:col-span-6 lg:pe-12">
               <div>
                 <p className="font-mono text-[11.5px] uppercase tracking-[0.16em] text-accent">■ {t.kicker}</p>
-                <h2 id="ipucu" className="mt-5 max-w-[16ch] font-mono text-[30px] font-semibold uppercase leading-[1.08] tracking-[-0.01em] text-head sm:text-[40px] lg:text-[46px]">
+                <h2 id="ipucu" className="mt-5 max-w-[16ch] font-mono text-[30px] font-semibold uppercase leading-[1.08] tracking-[-0.01em] text-head sm:text-[40px] lg:text-[34px]">
                   {t.title}
                 </h2>
                 <p className="mt-5 max-w-[46ch] font-mono text-[13px] leading-[1.65] text-fg-2">{t.sub}</p>
