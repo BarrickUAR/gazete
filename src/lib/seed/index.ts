@@ -3,6 +3,7 @@
 // bu yüzden gövde = özet + kaynağa bağlantı. Gün bilgisi Habertürk yazı numarası sırasından ve konudan yaklaşık çıkarıldı.
 // Supabase yapılandırılmadığında site bu veriyle çalışır; `npm run seed:sql` aynı veriden SQL üretir.
 import credits from "../../../public/img/credits.json";
+import optimized from "../../../public/img/optimized.json";
 import type { Author, Category, Media, Post, RichDoc, SiteSettings, Tag, Translation } from "../types";
 import type { Locale } from "@/i18n/config";
 import { href } from "@/i18n/routes";
@@ -35,10 +36,12 @@ const CAPTIONS: Record<string, string> = {
 
 export function seedMedia(key: string): Media {
   const c = creditMap[key];
-  const [w, h] = SIZES[key] ?? [1920, 1280];
+  // scripts/optimize-images.mjs çıktısı: WebP + küçük boylar (yoksa orijinal JPG)
+  const o = (optimized as Record<string, { url: string; width: number; height: number }>)[key];
+  const [w, h] = o ? [o.width, o.height] : (SIZES[key] ?? [1920, 1280]);
   return {
     id: `m-${key}`,
-    url: `/img/${key}.jpg`,
+    url: o?.url ?? `/img/${key}.jpg`,
     alt: CAPTIONS[key] ?? "",
     caption: CAPTIONS[key] ?? null,
     credit: c ? `${c.artist.replace(/\s+/g, " ").trim()} · ${c.license} · Wikimedia Commons` : "Wikimedia Commons",
@@ -55,7 +58,7 @@ export const author: Author = {
     en: "Foreign Policy and Security Policy Broadcast Coordinator",
     ar: "منسق البث لشؤون السياسة الخارجية والسياسات الأمنية",
   },
-  avatar: "/img/avatar.jpg",
+  avatar: "/img/avatar.webp",
 };
 
 export const categories: Category[] = DEFAULT_CATEGORIES;

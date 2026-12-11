@@ -23,9 +23,10 @@ export function SectionTitle({ kicker, title, aside, as = "h2" }: { kicker?: str
   );
 }
 
-export function MoreLink({ to, children }: { to: string; children: ReactNode }) {
+/** "Tümü →" bağlantısı. Aynı metinli bağlantılar farklı yerlere gidiyorsa `section` verin: ekran okuyucu "Tüm yazılar: Köşe yazıları" okur. */
+export function MoreLink({ to, children, section }: { to: string; children: ReactNode; section?: string }) {
   return (
-    <A href={to} className="font-label text-[12px] font-semibold uppercase tracking-[0.12em] text-muted transition-colors duration-150 hover:text-fg">
+    <A href={to} aria-label={section && typeof children === "string" ? `${children}: ${section}` : undefined} className="font-label text-[12px] font-semibold uppercase tracking-[0.12em] text-muted transition-colors duration-150 hover:text-fg">
       {children} <span aria-hidden className="inline-block rtl:-scale-x-100">→</span>
     </A>
   );

@@ -658,12 +658,12 @@ export function PostEditor({
               onChange={async (e) => {
                 const f = e.target.files?.[0];
                 if (!f) return;
-                if (f.size > 30 * 1024 * 1024) return setMsg({ ok: false, text: "PDF 30 MB'tan büyük olamaz." });
-                const fd = new FormData();
-                fd.set("file", f);
-                fd.set("alt", f.name);
-                const { uploadMedia } = await import("@/app/actions/media");
-                const r = await uploadMedia(fd);
+                if (f.size > 40 * 1024 * 1024) return setMsg({ ok: false, text: "PDF 40 MB'tan büyük olamaz." });
+                setMsg({ ok: true, text: "PDF yükleniyor…" });
+                const { uploadFile } = await import("@/lib/upload-client");
+                const r = await uploadFile(f, { alt: f.name });
+                e.target.value = "";
+                if (r.ok) setMsg({ ok: true, text: "PDF yüklendi. Kaydetmeyi unutmayın." });
                 if (r.ok) set("reportPdf", r.media.url);
                 else setMsg({ ok: false, text: r.error });
               }}

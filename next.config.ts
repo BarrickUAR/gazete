@@ -28,7 +28,12 @@ const nextConfig: NextConfig = {
     },
   },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // Görseller: WebP çıktıları içerik değişince yeni adla üretilir → 1 yıl, değişmez. Diğerleri 1 gün + arka planda tazeleme.
+      { source: "/img/:file(.+\\.webp)", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
+      { source: "/img/:file(.+\\.(?:jpg|png|json))", headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }] },
+    ];
   },
   async redirects() {
     const out = [

@@ -1,4 +1,5 @@
 import type { Locale } from "@/i18n/config";
+import { upgradeLocal, upgradeLocalUrl } from "@/lib/media-url";
 import { anonClient, serviceClient } from "../supabase/clients";
 import { settings as seedSettings } from "../seed";
 import type { Category, Post, PostType, RichDoc, SiteSettings, Tag, Translation } from "../types";
@@ -65,9 +66,9 @@ export function mapPost(r: any): Post {
     type: r.type,
     status: r.status,
     category: mapCategory(r.category),
-    author: { id: r.author?.id ?? "", name: r.author?.name ?? "", role: r.author?.role ?? {}, avatar: r.author?.avatar ?? "/img/avatar.jpg" },
+    author: { id: r.author?.id ?? "", name: r.author?.name ?? "", role: r.author?.role ?? {}, avatar: upgradeLocalUrl(r.author?.avatar ?? "/img/avatar.webp") },
     tags: (r.post_tags ?? []).map((x: any) => x.tag).filter(Boolean) as Tag[],
-    cover: r.cover ?? null,
+    cover: r.cover ? upgradeLocal(r.cover) : null,
     isPremium: r.is_premium,
     publishedAt: r.published_at ?? r.publish_at ?? r.updated_at,
     updatedAt: r.updated_at,

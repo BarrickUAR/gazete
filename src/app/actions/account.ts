@@ -76,5 +76,8 @@ export async function deleteAccount(confirm: string): Promise<{ ok: boolean; err
   await db.from("newsletter").delete().eq("email", user.email ?? "");
   const { error } = await db.auth.admin.deleteUser(user.id);
   if (error) return { ok: false, error: "server" };
+  // Profil fotoğrafları depoda ayrı durur (cascade ile gitmez): kullanıcının klasörü de silinir.
+  const { data: files } = await db.storage.from("avatars").list(user.id, { limit: 100 });
+  if (files?.length) await db.storage.from("avatars").remove(files.map((f) => `${user.id}/${f.name}`));
   return { ok: true };
 }

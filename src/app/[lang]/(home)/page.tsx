@@ -104,7 +104,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
 
       {/* Muhabir defteri */}
       <Container className="py-20">
-        <SectionTitle kicker={d.home.notebook} title={d.home.map} aside={<MoreLink to={href(lang, "archive")}>{d.common.allPosts}</MoreLink>} />
+        <SectionTitle kicker={d.home.notebook} title={d.home.map} aside={<MoreLink to={href(lang, "archive")} section={d.nav.archive}>{d.common.allPosts}</MoreLink>} />
         <ol className="mt-10 border-t border-line">
           {notebook.map((p, i) => (
             <li key={p.id}>
@@ -126,7 +126,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
       {f1 && (
         <section className="border-t border-line bg-bg-2">
           <Container className="py-20">
-            <SectionTitle kicker={d.type.kose} title={d.home.columns} aside={<MoreLink to={href(lang, "columns")}>{d.common.allPosts}</MoreLink>} />
+            <SectionTitle kicker={d.type.kose} title={d.home.columns} aside={<MoreLink to={href(lang, "columns")} section={d.home.columns}>{d.common.allPosts}</MoreLink>} />
             <div className="mt-10 grid gap-12 lg:grid-cols-12">
               <div className="lg:col-span-7">
                 <PostCard lang={lang} post={f1} big />
@@ -135,7 +135,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
                 {fRest.map((a) => (
                   <article key={a.id} className="group grid grid-cols-5 gap-5 border-b border-line pb-9">
                     <A href={postHref(lang, a)} tabIndex={-1} aria-hidden className="col-span-2 overflow-hidden">
-                      <Cover media={a.cover} className="aspect-[4/5] w-full grayscale-[30%]" />
+                      <Cover media={a.cover} sizes="(min-width: 1024px) 220px, 40vw" className="aspect-[4/5] w-full grayscale-[30%]" />
                     </A>
                     <div className="col-span-3">
                       <Label>
@@ -199,7 +199,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
       {/* Haberler */}
       {news.length > 0 && (
         <Container className="py-20">
-          <SectionTitle kicker={d.type.haber} title={d.home.news} aside={<MoreLink to={href(lang, "news")}>{d.common.allPosts}</MoreLink>} />
+          <SectionTitle kicker={d.type.haber} title={d.home.news} aside={<MoreLink to={href(lang, "news")} section={d.home.news}>{d.common.allPosts}</MoreLink>} />
           <div className="mt-10 grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
             {news.slice(0, 3).map((p) => (
               <PostCard key={p.id} lang={lang} post={p} />
@@ -212,12 +212,12 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
       {reports.length > 0 && (
         <section className="border-t border-line">
           <Container className="py-20">
-            <SectionTitle kicker={d.home.dossiers} title={d.home.reports} aside={<MoreLink to={href(lang, "reports")}>{d.common.allPosts}</MoreLink>} />
+            <SectionTitle kicker={d.home.dossiers} title={d.home.reports} aside={<MoreLink to={href(lang, "reports")} section={d.home.reports}>{d.common.allPosts}</MoreLink>} />
             <div className="mt-10 grid gap-x-5 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
               {reports.map((r) => (
                 <A key={r.id} href={postHref(lang, r)} className="group block">
                   <div className="overflow-hidden">
-                    <Cover media={r.cover} className="aspect-[4/5] w-full grayscale contrast-[1.1] transition-[filter] duration-200 group-hover:grayscale-0" />
+                    <Cover media={r.cover} sizes="(min-width: 1024px) 420px, (min-width: 640px) 50vw, 100vw" className="aspect-[4/5] w-full grayscale contrast-[1.1] transition-[filter] duration-200 group-hover:grayscale-0" />
                   </div>
                   <div className="mt-4 border-t border-line-2 pt-3">
                     <div className="flex items-baseline justify-between gap-3">
@@ -250,10 +250,10 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
       <section className="bg-invert text-invert-fg">
         <Container className="grid items-center gap-12 py-20 lg:grid-cols-12">
           <div className="overflow-hidden bg-[#1a1a18] lg:col-span-4">
-            <img src="/img/portrait.jpg" alt="Çetiner Çetin" loading="lazy" className="aspect-[4/5] w-full object-cover object-top" />
+            <img src="/img/portrait.webp" alt="Çetiner Çetin" loading="lazy" className="aspect-[4/5] w-full object-cover object-top" />
           </div>
           <div className="lg:col-span-7 lg:col-start-6">
-            <p className="font-label text-[12px] font-semibold uppercase tracking-[0.14em] text-accent">{d.nav.about}</p>
+            <p className="font-label text-[12px] font-semibold uppercase tracking-[0.14em] text-accent-inv">{d.nav.about}</p>
             <h2 className="mt-4 font-display text-[36px] font-medium italic leading-[0.95] tracking-[-0.02em] sm:text-[50px]">Çetiner Çetin</h2>
             <p className="mt-4 font-label text-[13px] font-semibold uppercase tracking-[0.08em] opacity-70">{lead.author.role[lang]} · Habertürk</p>
             <div className="mt-9 flex flex-wrap gap-3 font-label text-[13px] font-semibold uppercase tracking-[0.08em]">

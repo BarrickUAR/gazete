@@ -42,7 +42,7 @@ export function ForeignArticle({ lang, post, related, premium }: { lang: Locale;
           </div>
           <figure className="lg:col-span-5">
             <div className="border border-white/20 p-2.5">
-              <Cover media={post.cover} eager className="aspect-[4/5] w-full" />
+              <Cover media={post.cover} eager sizes="(min-width: 1024px) 500px, 100vw" className="aspect-[4/5] w-full" />
             </div>
             {(post.cover?.caption || post.cover?.credit) && (
               <figcaption className="mt-2.5 flex justify-between gap-4 font-ui text-[11.5px] text-white/55">

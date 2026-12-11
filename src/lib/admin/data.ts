@@ -1,5 +1,6 @@
 // Yönetim paneli okumaları. Oturumlu istemci kullanılır: RLS rolü uygular (yazar yalnız kendi yazılarını görür).
 import type { Locale } from "@/i18n/config";
+import { upgradeLocal } from "@/lib/media-url";
 import { sessionClient, serviceClient } from "../supabase/clients";
 import type { PostStatus, PostType, RichDoc } from "../types";
 
@@ -136,7 +137,7 @@ export async function refData() {
 export async function mediaList(limit = 60) {
   const sb = await sessionClient();
   const { data } = await sb.from("media").select("id,url,alt,caption,credit,width,height,created_at").order("created_at", { ascending: false }).limit(limit);
-  return (data ?? []) as { id: string; url: string; alt: string; caption: string | null; credit: string | null; width: number | null; height: number | null; created_at: string }[];
+  return ((data ?? []) as { id: string; url: string; alt: string; caption: string | null; credit: string | null; width: number | null; height: number | null; created_at: string }[]).map(upgradeLocal);
 }
 
 export const trTitle = (r: { post_translations: { locale: Locale; title: string }[] }) =>

@@ -1,6 +1,7 @@
 // Tiptap/ProseMirror JSON → React. dangerouslySetInnerHTML yok; bilinmeyen düğümler yok sayılır,
 // bağlantılar yalnızca http(s), mailto ve site içi yollar ile sınırlıdır.
 import type { ReactNode } from "react";
+import { srcSetOf, upgradeLocalUrl } from "@/lib/media-url";
 import type { RichDoc, RichNode } from "@/lib/types";
 import { A } from "@/components/a";
 
@@ -66,13 +67,15 @@ function render(n: RichNode, k: string): ReactNode {
     case "hardBreak":
       return <br key={k} />;
     case "image": {
-      const src = safeHref(n.attrs?.src);
-      if (!src) return null;
+      const raw = safeHref(n.attrs?.src);
+      if (!raw) return null;
+      const src = upgradeLocalUrl(raw);
+      const srcSet = srcSetOf(src);
       const alt = String(n.attrs?.alt ?? "");
       const cap = n.attrs?.title ? String(n.attrs.title) : null;
       return (
         <figure key={k}>
-          <img src={src} alt={alt} loading="lazy" className="w-full" />
+          <img src={src} srcSet={srcSet} sizes={srcSet ? "(min-width: 768px) 720px, 100vw" : undefined} alt={alt} loading="lazy" decoding="async" className="w-full" />
           {cap && <figcaption>{cap}</figcaption>}
         </figure>
       );

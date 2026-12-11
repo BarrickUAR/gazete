@@ -13,7 +13,7 @@ export function Portrait({
   return (
     <div className={`overflow-hidden ${className}`} style={{ background: bg }}>
       <img
-        src={small ? "/img/avatar.jpg" : "/img/portrait.jpg"}
+        src={small ? "/img/avatar.webp" : "/img/portrait.webp"}
         alt="Çetiner Çetin"
         className={`h-full w-full object-cover ${small ? "object-center" : "object-top"} ${gray ? "grayscale" : ""}`}
       />

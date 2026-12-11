@@ -85,7 +85,7 @@ export default async function Foreign({ params }: PageProps<"/[lang]/diplomasi-v
                 </h2>
                 <p className="pretty mt-7 max-w-[46ch] font-body text-[19px] italic leading-[1.55] text-white/80">{lead.t.dek}</p>
                 <div className="mt-auto flex items-center gap-3 pt-10">
-                  <img src="/img/avatar.jpg" alt="" width={44} height={44} className="h-11 w-11 rounded-full object-cover" />
+                  <img src="/img/avatar.webp" alt="" width={44} height={44} className="h-11 w-11 rounded-full object-cover" />
                   <div className="font-ui">
                     <p className="text-[14px] font-semibold">{lead.author.name}</p>
                     <p className="text-[12.5px] text-white/55">
@@ -96,7 +96,7 @@ export default async function Foreign({ params }: PageProps<"/[lang]/diplomasi-v
               </div>
               <figure className="lg:col-span-5">
                 <A href={postHref(lang, lead)} tabIndex={-1} aria-hidden className="block border border-white/20 p-2.5">
-                  <Cover media={lead.cover} eager className="aspect-[4/5] w-full" />
+                  <Cover media={lead.cover} eager sizes="(min-width: 1024px) 500px, 100vw" className="aspect-[4/5] w-full" />
                 </A>
                 {(lead.cover?.caption || lead.cover?.credit) && (
                   <figcaption className="mt-2.5 flex justify-between gap-4 font-ui text-[11.5px] text-white/50">
@@ -141,7 +141,7 @@ export default async function Foreign({ params }: PageProps<"/[lang]/diplomasi-v
           {feature && (
             <section className="mx-auto max-w-[1240px] px-5 lg:px-8">
               <A href={postHref(lang, feature)} className="group grid overflow-hidden bg-white shadow-[0_1px_2px_rgba(15,36,64,0.08)] lg:grid-cols-2">
-                <Cover media={feature.cover} className="aspect-[16/10] h-full w-full" />
+                <Cover media={feature.cover} sizes="(min-width: 1024px) 620px, 100vw" className="aspect-[16/10] h-full w-full" />
                 <div className="flex flex-col justify-center p-8 sm:p-12">
                   <Caps className="text-crimson">
                     {d.type[feature.type]} · {feature.t.place || feature.t.kicker || fmtDate(lang, feature.publishedAt, "short")}
@@ -210,7 +210,7 @@ export default async function Foreign({ params }: PageProps<"/[lang]/diplomasi-v
           <section className="bg-navy text-white">
             <div className="mx-auto grid max-w-[1240px] items-center gap-10 px-5 py-16 md:grid-cols-12 lg:px-8">
               <div className="w-full max-w-[300px] overflow-hidden bg-[#1d3657] md:col-span-4">
-                <img src="/img/portrait.jpg" alt="Çetiner Çetin" loading="lazy" className="aspect-[4/5] w-full object-cover object-top" />
+                <img src="/img/portrait.webp" alt="Çetiner Çetin" loading="lazy" className="aspect-[4/5] w-full object-cover object-top" />
               </div>
               <div className="md:col-span-8">
                 <Caps className="text-[#ff8a8f]">{d.nav.about}</Caps>

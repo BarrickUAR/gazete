@@ -119,7 +119,7 @@ export function MediaManager({ initial }: { initial: M[] }) {
           <UploadForm
             accept="image/jpeg,image/png,image/webp,image/avif,application/pdf"
             onDone={(m) => {
-              const row: M = { id: m.id, url: m.url, alt: m.alt, caption: m.caption ?? null, credit: m.credit ?? null, width: null, height: null, created_at: new Date().toISOString() };
+              const row: M = { id: m.id, url: m.url, alt: m.alt, caption: m.caption ?? null, credit: m.credit ?? null, width: m.width ?? null, height: m.height ?? null, created_at: new Date().toISOString() };
               setItems((x) => [row, ...x]);
               setSel(row);
               setMsg("Yüklendi.");

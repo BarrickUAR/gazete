@@ -9,12 +9,15 @@ import { postHref } from "@/lib/site";
 import type { Locale } from "@/i18n/config";
 import type { PostType } from "@/lib/types";
 import { currentUser, roleOf } from "@/lib/access";
+import { canReadPremium, isBanned } from "@/lib/engage-rules";
+import { publicName } from "@/lib/public-name";
 import { permsOf } from "@/lib/admin/perms";
 import { hasServiceRole, serviceClient } from "@/lib/supabase/clients";
 
-type Fail = { ok: false; error: "auth" | "unconfirmed" | "invalid" | "rate" | "unavailable" | "server" | "notfound" };
+type Fail = { ok: false; error: "auth" | "unconfirmed" | "banned" | "premium" | "invalid" | "rate" | "unavailable" | "server" | "notfound" };
 
-/* ── Hız sınırı (süreç belleği; tek sunucu örneği için yeterli, kötüye kullanımı yavaşlatır) ── */
+/* ── Hız sınırı: ilk savunma süreç belleğinde (ucuz). Vercel birden çok sunucu örneği çalıştırdığı için yorumlarda
+   asıl sınır veritabanından sayılır (commentFlood). ── */
 const hits = new Map<string, number[]>();
 function limited(key: string, max: number, windowMs: number) {
   const now = Date.now();
@@ -31,14 +34,27 @@ async function reader() {
   if (!hasServiceRole()) return { fail: { ok: false, error: "unavailable" } as Fail };
   const user = await currentUser();
   if (!user) return { fail: { ok: false, error: "auth" } as Fail };
+  if (isBanned(user)) return { fail: { ok: false, error: "banned" } as Fail };
   if (!user.email_confirmed_at && !user.confirmed_at) return { fail: { ok: false, error: "unconfirmed" } as Fail };
   return { user };
 }
 
-async function postIsPublic(postId: string) {
-  const { data } = await serviceClient().from("posts").select("id,status,published_at").eq("id", postId).maybeSingle();
-  // Zamanlanmış yazı, yayın anı geldiyse (cron durumunu çevirmeden önce de) herkese açıktır.
-  return !!data && ["published", "scheduled"].includes(data.status) && !!data.published_at && new Date(data.published_at) <= new Date();
+/** Yayında olan yazı (yoksa null). Zamanlanmış yazı, yayın anı geldiyse (cron durumunu çevirmeden önce de) yayındadır. */
+async function livePost(postId: string) {
+  const { data } = await serviceClient().from("posts").select("id,status,published_at,is_premium").eq("id", postId).maybeSingle();
+  const live = !!data && ["published", "scheduled"].includes(data.status) && !!data.published_at && new Date(data.published_at) <= new Date();
+  return live ? (data as { id: string; is_premium: boolean }) : null;
+}
+
+/** Veritabanından sayılan yorum sınırı: 10 saniyede 1, saatte 30 (tüm sunucu örnekleri için ortak). */
+async function commentFlood(uid: string) {
+  const db = serviceClient();
+  const since = (ms: number) => new Date(Date.now() - ms).toISOString();
+  const [burst, hour] = await Promise.all([
+    db.from("comments").select("id", { count: "exact", head: true }).eq("user_id", uid).gte("created_at", since(10_000)),
+    db.from("comments").select("id", { count: "exact", head: true }).eq("user_id", uid).gte("created_at", since(3_600_000)),
+  ]);
+  return (burst.count ?? 0) >= 1 || (hour.count ?? 0) >= 30;
 }
 
 /* ───────── Beğeni ───────── */
@@ -48,7 +64,7 @@ export async function toggleLike(postIdRaw: string): Promise<{ ok: true; liked: 
   const r = await reader();
   if ("fail" in r) return r.fail!;
   if (limited(`like:${r.user.id}`, 30, 60_000)) return { ok: false, error: "rate" };
-  if (!(await postIsPublic(postId.data))) return { ok: false, error: "notfound" };
+  if (!(await livePost(postId.data))) return { ok: false, error: "notfound" };
 
   const db = serviceClient();
   const { data: had } = await db.from("post_likes").select("post_id").eq("post_id", postId.data).eq("user_id", r.user.id).maybeSingle();
@@ -89,7 +105,10 @@ export async function addComment(input: { postId: string; body: string; parentId
   const uid = r.user.id;
   if (limited(`c-burst:${uid}`, 1, 10_000) || limited(`c-hour:${uid}`, 30, 3_600_000)) return { ok: false, error: "rate" };
   const { postId, body } = parsed.data;
-  if (!(await postIsPublic(postId))) return { ok: false, error: "notfound" };
+  const post = await livePost(postId);
+  if (!post) return { ok: false, error: "notfound" };
+  if (post.is_premium && !(await canReadPremium(r.user))) return { ok: false, error: "premium" };
+  if (await commentFlood(uid)) return { ok: false, error: "rate" };
 
   const db = serviceClient();
   // Yanıtlar tek seviye: yanıta yanıt verilirse ana yoruma bağlanır.
@@ -109,7 +128,8 @@ export async function addComment(input: { postId: string; body: string; parentId
 
   const meta = r.user.user_metadata ?? {};
   const { data: prof } = await db.from("profiles").select("display_name,avatar_url").eq("id", uid).maybeSingle();
-  const who = prof?.display_name || String(meta.display_name ?? meta.full_name ?? "").trim() || (r.user.email ?? "").split("@")[0];
+  const name = publicName(prof?.display_name || String(meta.display_name ?? meta.full_name ?? ""), r.user.email);
+  const who = name || "Bir okur";
   await commentNotices(postId, data.id, uid, who, body, parentId);
   return {
     ok: true,
@@ -120,7 +140,7 @@ export async function addComment(input: { postId: string; body: string; parentId
       createdAt: data.created_at,
       mine: true,
       author: {
-        name: prof?.display_name || String(meta.display_name ?? meta.full_name ?? "").trim() || (r.user.email ?? "").split("@")[0],
+        name,
         avatar: prof?.avatar_url ?? null,
         badge: roleOf(r.user) !== "subscriber" ? "staff" : null,
       },
@@ -147,6 +167,7 @@ export async function deleteComment(idRaw: number): Promise<{ ok: true } | Fail>
   if (!hasServiceRole()) return { ok: false, error: "unavailable" };
   const user = await currentUser();
   if (!user) return { ok: false, error: "auth" };
+  if (isBanned(user)) return { ok: false, error: "banned" };
   const db = serviceClient();
   const { data: c } = await db.from("comments").select("id,user_id,post_id").eq("id", id.data).maybeSingle();
   if (!c) return { ok: false, error: "notfound" };

@@ -11,9 +11,9 @@ import { href, withQuery } from "@/i18n/routes";
 import { initials } from "@/lib/initials";
 import { A } from "@/components/a";
 
-type Me = { name: string; avatar: string | null; confirmed: boolean; editor: boolean };
+type Me = { name: string; anonymous: boolean; avatar: string | null; confirmed: boolean; editor: boolean; banned: boolean; canComment: boolean };
 type Data = { enabled: true; likes: number; liked: boolean; me: Me | null; comments: CommentDTO[] };
-type ErrCode = "auth" | "unconfirmed" | "invalid" | "rate" | "unavailable" | "server" | "notfound";
+type ErrCode = "auth" | "unconfirmed" | "banned" | "premium" | "invalid" | "rate" | "unavailable" | "server" | "notfound";
 
 const T = {
   tr: {
@@ -23,8 +23,11 @@ const T = {
     reply: "Yanıtla", cancel: "Vazgeç", del: "Sil", delAsk: "Silinsin mi?", yes: "Evet, sil", staff: "Ekip",
     signIn: "Yorum yazmak ve beğenmek için giriş yapın.", signInBtn: "Giriş yap", signUp: "Hesap oluştur",
     unconfirmed: "Yorum yazabilmek için e-posta adresinizi doğrulayın.",
+    banned: "Hesabınız askıya alındığı için yorum yapamaz ve beğenemezsiniz.",
+    premium: "Bu yazı abonelere özel. Yorum yazmak için abone olun.", premiumBtn: "Abone ol",
+    reader: "Okur", anon: "Yorumlarınızda adınız yerine “Okur” görünür.", setName: "Adınızı ekleyin",
     rules: "Saygılı, konuya bağlı yorumlar yayında kalır; hakaret ve kişisel veri içerenler kaldırılır.",
-    err: { auth: "Oturumunuz kapanmış. Tekrar giriş yapın.", unconfirmed: "Önce e-posta adresinizi doğrulayın.", invalid: "Yorum 2–2000 karakter olmalı.", rate: "Çok hızlı gidiyorsunuz. Biraz bekleyip tekrar deneyin.", unavailable: "Yorumlar şu an kapalı.", server: "Bir sorun oluştu. Tekrar deneyin.", notfound: "Bu içerik artık yorumlara açık değil." },
+    err: { auth: "Oturumunuz kapanmış. Tekrar giriş yapın.", unconfirmed: "Önce e-posta adresinizi doğrulayın.", banned: "Hesabınız askıya alındı.", premium: "Bu yazıya yorum yazmak için abone olun.", invalid: "Yorum 2–2000 karakter olmalı.", rate: "Çok hızlı gidiyorsunuz. Biraz bekleyip tekrar deneyin.", unavailable: "Yorumlar şu an kapalı.", server: "Bir sorun oluştu. Tekrar deneyin.", notfound: "Bu içerik artık yorumlara açık değil." },
     now: "az önce", chars: (n: number) => `${n}/2000`,
   },
   en: {
@@ -34,8 +37,11 @@ const T = {
     reply: "Reply", cancel: "Cancel", del: "Delete", delAsk: "Delete it?", yes: "Yes, delete", staff: "Staff",
     signIn: "Sign in to comment and like.", signInBtn: "Sign in", signUp: "Create account",
     unconfirmed: "Confirm your email address to comment.",
+    banned: "Your account is suspended, so you can't comment or like.",
+    premium: "This story is for subscribers. Subscribe to join the discussion.", premiumBtn: "Subscribe",
+    reader: "Reader", anon: "Your comments show “Reader” instead of your name.", setName: "Add your name",
     rules: "Respectful, on-topic comments stay up; insults and personal data are removed.",
-    err: { auth: "Your session has ended. Please sign in again.", unconfirmed: "Please confirm your email first.", invalid: "Comments must be 2–2000 characters.", rate: "You're going too fast. Please wait a moment.", unavailable: "Comments are closed right now.", server: "Something went wrong. Please try again.", notfound: "This item is no longer open for comments." },
+    err: { auth: "Your session has ended. Please sign in again.", unconfirmed: "Please confirm your email first.", banned: "Your account is suspended.", premium: "Subscribe to comment on this story.", invalid: "Comments must be 2–2000 characters.", rate: "You're going too fast. Please wait a moment.", unavailable: "Comments are closed right now.", server: "Something went wrong. Please try again.", notfound: "This item is no longer open for comments." },
     now: "just now", chars: (n: number) => `${n}/2000`,
   },
   ar: {
@@ -45,8 +51,11 @@ const T = {
     reply: "رد", cancel: "إلغاء", del: "حذف", delAsk: "حذف التعليق؟", yes: "نعم، احذف", staff: "الفريق",
     signIn: "سجّل الدخول للتعليق والإعجاب.", signInBtn: "تسجيل الدخول", signUp: "إنشاء حساب",
     unconfirmed: "أكّد بريدك الإلكتروني لتتمكن من التعليق.",
+    banned: "حسابك موقوف، لذا لا يمكنك التعليق أو الإعجاب.",
+    premium: "هذه المادة للمشتركين. اشترك للمشاركة في النقاش.", premiumBtn: "اشترك",
+    reader: "قارئ", anon: "تظهر تعليقاتك باسم «قارئ» بدل اسمك.", setName: "أضف اسمك",
     rules: "تبقى التعليقات المحترمة وذات الصلة؛ وتُحذف الإهانات والبيانات الشخصية.",
-    err: { auth: "انتهت جلستك. سجّل الدخول مجددًا.", unconfirmed: "يرجى تأكيد بريدك الإلكتروني أولًا.", invalid: "يجب أن يكون التعليق بين 2 و2000 حرف.", rate: "أنت سريع جدًا. انتظر قليلًا.", unavailable: "التعليقات مغلقة حاليًا.", server: "حدث خطأ. حاول مجددًا.", notfound: "لم يعد هذا المحتوى متاحًا للتعليق." },
+    err: { auth: "انتهت جلستك. سجّل الدخول مجددًا.", unconfirmed: "يرجى تأكيد بريدك الإلكتروني أولًا.", banned: "حسابك موقوف.", premium: "اشترك للتعليق على هذه المادة.", invalid: "يجب أن يكون التعليق بين 2 و2000 حرف.", rate: "أنت سريع جدًا. انتظر قليلًا.", unavailable: "التعليقات مغلقة حاليًا.", server: "حدث خطأ. حاول مجددًا.", notfound: "لم يعد هذا المحتوى متاحًا للتعليق." },
     now: "الآن", chars: (n: number) => `${n}/2000`,
   },
 } as const;
@@ -160,7 +169,10 @@ function Composer({ lang, me, placeholder, autoFocus, onSubmit, onCancel }: { la
     start(async () => {
       const e = await onSubmit(body);
       setErr(e);
-      if (!e) setBody("");
+      if (!e) {
+        setBody("");
+        if (ref.current) ref.current.style.height = "";
+      }
     });
   };
 
@@ -234,17 +246,19 @@ function Comment({
   c: CommentDTO;
   canDelete: boolean;
   onReply?: () => void;
-  onDelete: () => Promise<void>;
+  onDelete: () => Promise<ErrCode | null>;
 }) {
   const t = T[lang];
   const [ask, setAsk] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<ErrCode | null>(null);
+  const name = c.author.name || t.reader;
   return (
     <div className="grid grid-cols-[auto_1fr] gap-3">
-      <Avatar name={c.author.name} src={c.author.avatar} lang={lang} />
+      <Avatar name={name} src={c.author.avatar} lang={lang} />
       <div className="min-w-0">
         <p className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 font-ui text-[13.5px]">
-          <span className="font-semibold text-head">{c.author.name}</span>
+          <span className="font-semibold text-head">{name}</span>
           {c.author.badge === "staff" && <span className="rounded border border-accent px-1.5 py-px text-[10.5px] font-semibold uppercase tracking-[0.06em] text-accent">{t.staff}</span>}
           <time dateTime={c.createdAt} title={new Date(c.createdAt).toLocaleString(intl(lang))} className="text-[12.5px] text-muted">
             {ago(lang, c.createdAt)}
@@ -268,9 +282,10 @@ function Comment({
                   disabled={busy}
                   onClick={async () => {
                     setBusy(true);
-                    await onDelete();
+                    const e = await onDelete();
                     setBusy(false);
                     setAsk(false);
+                    setErr(e);
                   }}
                   className="rounded px-2 py-1 font-semibold text-accent hover:underline disabled:opacity-50"
                 >
@@ -285,6 +300,11 @@ function Comment({
                 {t.del}
               </button>
             ))}
+          {err && (
+            <span role="alert" className="px-1 text-accent">
+              {t.err[err]}
+            </span>
+          )}
         </div>
       </div>
     </div>
@@ -359,9 +379,11 @@ export function Engagement({ lang, postId }: { lang: Locale; postId: string }) {
     [postId],
   );
 
-  const remove = useCallback(async (id: number) => {
+  const remove = useCallback(async (id: number): Promise<ErrCode | null> => {
     const r = await deleteComment(id);
-    if (r.ok) setData((d) => (d ? { ...d, comments: d.comments.filter((c) => c.id !== id && c.parentId !== id) } : d));
+    if (!r.ok) return r.error;
+    setData((d) => (d ? { ...d, comments: d.comments.filter((c) => c.id !== id && c.parentId !== id) } : d));
+    return null;
   }, []);
 
   if (off) return null;
@@ -370,7 +392,8 @@ export function Engagement({ lang, postId }: { lang: Locale; postId: string }) {
   const roots = comments.filter((c) => !c.parentId).reverse(); // en yeni üstte
   const replies = (id: number) => comments.filter((c) => c.parentId === id); // eskiden yeniye
   const me = data?.me ?? null;
-  const canDelete = (c: CommentDTO) => c.mine || !!me?.editor;
+  const canDelete = (c: CommentDTO) => !me?.banned && (c.mine || !!me?.editor);
+  const canWrite = !!me && me.confirmed && !me.banned && me.canComment;
 
   return (
     <MotionConfig reducedMotion="user">
@@ -409,10 +432,29 @@ export function Engagement({ lang, postId }: { lang: Locale; postId: string }) {
                 </A>
               </div>
             </div>
+          ) : me.banned ? (
+            <p className="rounded-lg border border-line-2 px-5 py-4 font-ui text-[14.5px] text-fg-2">{t.banned}</p>
           ) : !me.confirmed ? (
             <p className="rounded-lg border border-line-2 px-5 py-4 font-ui text-[14.5px] text-fg-2">{t.unconfirmed}</p>
+          ) : !me.canComment ? (
+            <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-line-2 px-5 py-4">
+              <p className="font-ui text-[14.5px] text-fg-2">{t.premium}</p>
+              <A href={href(lang, "subscribe")} className="rounded-md bg-invert px-4 py-2 font-ui text-[13px] font-semibold text-invert-fg hover:opacity-90">
+                {t.premiumBtn}
+              </A>
+            </div>
           ) : (
-            <Composer lang={lang} me={me} placeholder={t.placeholder} onSubmit={(b) => post(b)} />
+            <>
+              <Composer lang={lang} me={me} placeholder={t.placeholder} onSubmit={(b) => post(b)} />
+              {me.anonymous && (
+                <p className="mt-2 ps-12 font-ui text-[12.5px] text-muted">
+                  {t.anon}{" "}
+                  <A href={href(lang, "account")} className="font-semibold text-fg underline decoration-line-2 underline-offset-4 hover:decoration-fg">
+                    {t.setName}
+                  </A>
+                </p>
+              )}
+            </>
           )}
           <p className="mt-3 font-ui text-[12px] leading-[1.5] text-muted">{t.rules}</p>
         </div>
@@ -423,18 +465,18 @@ export function Engagement({ lang, postId }: { lang: Locale; postId: string }) {
             <AnimatePresence initial={false}>
               {roots.map((c) => (
                 <motion.li key={c.id} layout="position" {...itemMotion} className="overflow-hidden border-t border-line py-5">
-                  <Comment lang={lang} c={c} canDelete={canDelete(c)} onReply={me?.confirmed ? () => setReplyTo((v) => (v === c.id ? null : c.id)) : undefined} onDelete={() => remove(c.id)} />
+                  <Comment lang={lang} c={c} canDelete={canDelete(c)} onReply={canWrite ? () => setReplyTo((v) => (v === c.id ? null : c.id)) : undefined} onDelete={() => remove(c.id)} />
                   {(replies(c.id).length > 0 || replyTo === c.id) && (
                     <ol className="ms-[18px] mt-4 space-y-4 border-s border-line-2 ps-5 sm:ms-12">
                       <AnimatePresence initial={false}>
                         {replies(c.id).map((r) => (
                           <motion.li key={r.id} {...itemMotion} className="overflow-hidden">
-                            <Comment lang={lang} c={r} canDelete={canDelete(r)} onReply={me?.confirmed ? () => setReplyTo(c.id) : undefined} onDelete={() => remove(r.id)} />
+                            <Comment lang={lang} c={r} canDelete={canDelete(r)} onReply={canWrite ? () => setReplyTo(c.id) : undefined} onDelete={() => remove(r.id)} />
                           </motion.li>
                         ))}
                         {replyTo === c.id && me && (
                           <motion.li key="composer" {...itemMotion} className="overflow-hidden">
-                            <Composer lang={lang} me={me} autoFocus placeholder={t.replyPh(c.author.name)} onSubmit={(b) => post(b, c.id)} onCancel={() => setReplyTo(null)} />
+                            <Composer lang={lang} me={me} autoFocus placeholder={t.replyPh(c.author.name || t.reader)} onSubmit={(b) => post(b, c.id)} onCancel={() => setReplyTo(null)} />
                           </motion.li>
                         )}
                       </AnimatePresence>

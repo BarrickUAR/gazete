@@ -51,7 +51,7 @@ export default async function About({ params }: PageProps<"/[lang]/kimdir">) {
       <section>
         <Container className="grid items-end gap-12 pb-16 pt-10 lg:grid-cols-12">
           <div className="overflow-hidden bg-[#1a1a18] lg:col-span-5">
-            <img src="/img/portrait.jpg" alt="Çetiner Çetin" width={1200} height={1500} fetchPriority="high" className="aspect-[4/5] w-full object-cover object-top" />
+            <img src="/img/portrait.webp" alt="Çetiner Çetin" width={399} height={501} fetchPriority="high" className="aspect-[4/5] w-full object-cover object-top" />
           </div>
           <div className="lg:col-span-7">
             <p className="font-mono text-[11.5px] uppercase tracking-[0.14em] text-accent">■ {d.about.title}</p>

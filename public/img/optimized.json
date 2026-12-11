@@ -1,0 +1,122 @@
+{
+  "avatar": {
+    "url": "/img/avatar.webp",
+    "width": 320,
+    "height": 320
+  },
+  "camera-field": {
+    "url": "/img/camera-field_v480-960.webp",
+    "width": 1306,
+    "height": 538
+  },
+  "caucasus": {
+    "url": "/img/caucasus_v480-960-1440.webp",
+    "width": 1920,
+    "height": 1440
+  },
+  "chess-board": {
+    "url": "/img/chess-board_v480-960-1440.webp",
+    "width": 1920,
+    "height": 1260
+  },
+  "desert-road": {
+    "url": "/img/desert-road_v480-960-1440.webp",
+    "width": 1920,
+    "height": 1080
+  },
+  "desk-lamp": {
+    "url": "/img/desk-lamp_v480-960-1440.webp",
+    "width": 1920,
+    "height": 1281
+  },
+  "election": {
+    "url": "/img/election_v480-960-1440.webp",
+    "width": 1920,
+    "height": 1440
+  },
+  "europe": {
+    "url": "/img/europe_v480-960-1440.webp",
+    "width": 1920,
+    "height": 1280
+  },
+  "flags-row": {
+    "url": "/img/flags-row_v480-960-1440.webp",
+    "width": 1920,
+    "height": 1281
+  },
+  "harbor-ships": {
+    "url": "/img/harbor-ships_v480-960-1440.webp",
+    "width": 1920,
+    "height": 960
+  },
+  "library-chair": {
+    "url": "/img/library-chair_v480-960-1440.webp",
+    "width": 1920,
+    "height": 1440
+  },
+  "middle-east": {
+    "url": "/img/middle-east_v480-960-1440.webp",
+    "width": 1920,
+    "height": 333
+  },
+  "navy-ship": {
+    "url": "/img/navy-ship_v480-960-1440.webp",
+    "width": 1920,
+    "height": 1440
+  },
+  "old-paper": {
+    "url": "/img/old-paper_v480-960-1440.webp",
+    "width": 1920,
+    "height": 1280
+  },
+  "portrait": {
+    "url": "/img/portrait.webp",
+    "width": 399,
+    "height": 501
+  },
+  "quake": {
+    "url": "/img/quake_v480-960-1440.webp",
+    "width": 1920,
+    "height": 1080
+  },
+  "railway-mountain": {
+    "url": "/img/railway-mountain_v480-960-1440.webp",
+    "width": 1920,
+    "height": 1256
+  },
+  "sea-platform": {
+    "url": "/img/sea-platform_v480-960-1440.webp",
+    "width": 1920,
+    "height": 1440
+  },
+  "studio-tv": {
+    "url": "/img/studio-tv_v480-960-1440.webp",
+    "width": 1920,
+    "height": 1280
+  },
+  "sudan": {
+    "url": "/img/sudan_v480-960-1440.webp",
+    "width": 1920,
+    "height": 1280
+  },
+  "summit-hall": {
+    "url": "/img/summit-hall_v480-960-1440.webp",
+    "width": 1920,
+    "height": 1280
+  },
+  "tbmm": {
+    "url": "/img/tbmm_v480-960-1440.webp",
+    "width": 1920,
+    "height": 1200
+  },
+  "ukraine-field": {
+    "url": "/img/ukraine-field_v480-960-1440.webp",
+    "width": 1920,
+    "height": 1262
+  },
+  "winter-city": {
+    "url": "/img/winter-city_v480-960-1440.webp",
+    "width": 1920,
+    "height": 1280
+  }
+}

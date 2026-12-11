@@ -82,6 +82,7 @@ export function MegaMenu({
         type="button"
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
+        aria-label={label}
         aria-expanded={open}
         className={`group flex h-9 items-center gap-2.5 border px-2.5 transition-colors duration-150 ${
           foreign ? "border-white/25 text-white hover:border-white/60" : "border-line-2 text-fg hover:border-fg-3"

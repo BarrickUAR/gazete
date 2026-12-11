@@ -1,12 +1,11 @@
 "use client";
 // Medya seçici: kütüphaneden seç ya da yeni yükle (alt metin + kredi ile).
 import { useEffect, useRef, useState } from "react";
-import { uploadMedia } from "@/app/actions/media";
-import { prepareImage } from "@/lib/image-prep";
+import { uploadFile } from "@/lib/upload-client";
 import { thumbUrl } from "@/lib/media-url";
 import { btn, input, label } from "./ui";
 
-export type MediaItem = { id: string; url: string; alt: string; caption?: string | null; credit?: string | null };
+export type MediaItem = { id: string; url: string; alt: string; caption?: string | null; credit?: string | null; width?: number | null; height?: number | null };
 
 export function UploadForm({ onDone, accept = "image/jpeg,image/png,image/webp,image/avif" }: { onDone: (m: MediaItem) => void; accept?: string }) {
   const [busy, setBusy] = useState(false);
@@ -20,30 +19,26 @@ export function UploadForm({ onDone, accept = "image/jpeg,image/png,image/webp,i
     setBusy(true);
     setErr(null);
     setInfo(null);
-    if (f && f.size) {
-      const p = await prepareImage(f);
-      fd.set("file", p.file);
-      if (p.width && p.height) {
-        fd.set("width", String(p.width));
-        fd.set("height", String(p.height));
-      }
-      if (p.file.size > 8 * 1024 * 1024) {
-        setBusy(false);
-        return setErr("Dosya küçültüldükten sonra da 8 MB'tan büyük.");
-      }
-      for (const v of p.variants) fd.append("variant", v.file);
-      if (p.note) setInfo(`Optimize edildi: ${p.note}`);
+    if (!f || !f.size) {
+      setBusy(false);
+      return setErr("Dosya seçin.");
     }
-    const r = await uploadMedia(fd);
+    const max = f.type === "application/pdf" ? 40 : 25;
+    if (f.size > max * 1024 * 1024) {
+      setBusy(false);
+      return setErr(`Dosya ${max} MB'tan büyük olamaz.`);
+    }
+    const r = await uploadFile(f, { alt: String(fd.get("alt") ?? ""), caption: String(fd.get("caption") ?? ""), credit: String(fd.get("credit") ?? "") });
     setBusy(false);
     if (!r.ok) return setErr(r.error);
+    if (r.note) setInfo(`Optimize edildi: ${r.note}`);
     form.reset();
     onDone({ ...r.media, caption: String(fd.get("caption") ?? ""), credit: String(fd.get("credit") ?? "") });
   }
   return (
     <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
       <label className="sm:col-span-2">
-        <span className={label}>Dosya (en fazla 8 MB)</span>
+        <span className={label}>Dosya (fotoğraf en fazla 25 MB, PDF 40 MB; orijinali yükleyin, sistem küçültür)</span>
         <input name="file" type="file" accept={accept} required className="block w-full text-[14.5px] file:me-3 file:rounded-md file:border file:border-line-2 file:bg-bg-2 file:px-3 file:py-1.5" />
       </label>
       <label className="sm:col-span-2">
@@ -59,7 +54,7 @@ export function UploadForm({ onDone, accept = "image/jpeg,image/png,image/webp,i
         <input name="credit" maxLength={200} placeholder="Fotoğraf: …" className={input} />
       </label>
       <div className="flex items-center gap-3 sm:col-span-2">
-        <button className={btn.primary} disabled={busy}>{busy ? "Yükleniyor…" : "Yükle"}</button>
+        <button className={btn.primary} disabled={busy}>{busy ? "Yükleniyor ve optimize ediliyor…" : "Yükle"}</button>
         {err && <p role="alert" className="text-[14px] text-[#a42828]">{err}</p>}
         {info && !err && <p role="status" className="text-[14px] text-muted">{info}</p>}
       </div>

@@ -57,7 +57,7 @@ export function DefaultArticle({ lang, post, related, latest, premium }: { lang:
           <div className="space-y-10 lg:sticky lg:top-24">
             <Toc lang={lang} post={post} />
             <A href={href(lang, "about")} className="group grid grid-cols-[64px_1fr] items-center gap-4 border-t border-line-2 pt-5">
-              <img src="/img/avatar.jpg" alt="" width={64} height={64} className="h-16 w-16 object-cover grayscale" />
+              <img src="/img/avatar.webp" alt="" width={64} height={64} className="h-16 w-16 object-cover grayscale" />
               <span>
                 <span className="block font-display text-[22px] italic leading-none text-head">{post.author.name}</span>
                 <span className="mt-1.5 block font-ui text-[12.5px] leading-[1.45] text-muted">{post.author.role[lang]}</span>

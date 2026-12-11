@@ -4,6 +4,8 @@
 import { NextResponse } from "next/server";
 import { currentUser, roleOf } from "@/lib/access";
 import { permsOf } from "@/lib/admin/perms";
+import { canReadPremium, isBanned } from "@/lib/engage-rules";
+import { publicName } from "@/lib/public-name";
 import { hasServiceRole, serviceClient } from "@/lib/supabase/clients";
 
 export const dynamic = "force-dynamic";
@@ -16,28 +18,38 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/etkilesim/[id]"
   if (!hasServiceRole() || !id || id.length > 64) return NextResponse.json({ enabled: false }, { headers });
 
   const db = serviceClient();
-  const [user, stats, comments] = await Promise.all([
+  // En yeni MAX yorum (azalan sırada çekilip eskiden yeniye çevrilir; aksi hâlde MAX'ı aşan yazıda yeni yorumlar görünmezdi).
+  const [user, stats, comments, post] = await Promise.all([
     currentUser(),
     db.from("post_stats").select("likes,comments").eq("post_id", id).maybeSingle(),
-    db.from("comments").select("id,parent_id,user_id,body,created_at").eq("post_id", id).eq("status", "visible").order("created_at", { ascending: true }).limit(MAX),
+    db.from("comments").select("id,parent_id,user_id,body,created_at").eq("post_id", id).eq("status", "visible").order("created_at", { ascending: false }).limit(MAX),
+    db.from("posts").select("is_premium").eq("id", id).maybeSingle(),
   ]);
   // Tablolar henüz yoksa (şema uygulanmadı) özellik kapalı görünür, sayfa bozulmaz.
   if (stats.error || comments.error) return NextResponse.json({ enabled: false }, { headers });
 
-  const rows = comments.data ?? [];
+  // Ana yorumu gizlenen/silinen yanıtlar gösterilmez (bağlamsız kalırlar; sayıya da girmezler).
+  const all = (comments.data ?? []).reverse();
+  const roots = new Set(all.filter((r) => !r.parent_id).map((r) => r.id));
+  const rows = all.filter((r) => !r.parent_id || roots.has(r.parent_id));
   const ids = [...new Set(rows.map((r) => r.user_id).concat(user ? [user.id] : []))];
   const [{ data: profs }, liked] = await Promise.all([
-    ids.length ? db.from("profiles").select("id,display_name,avatar_url,role").in("id", ids) : Promise.resolve({ data: [] as { id: string; display_name: string | null; avatar_url: string | null; role: string }[] }),
+    ids.length ? db.from("profiles").select("id,email,display_name,avatar_url,role").in("id", ids) : Promise.resolve({ data: [] as { id: string; email: string; display_name: string | null; avatar_url: string | null; role: string }[] }),
     user ? db.from("post_likes").select("post_id").eq("post_id", id).eq("user_id", user.id).maybeSingle() : Promise.resolve({ data: null }),
   ]);
   const byId = new Map((profs ?? []).map((p) => [p.id, p]));
-  const nameOf = (uid: string) => byId.get(uid)?.display_name?.trim() || "Okur";
+  // E-posta yalnız burada, adın e-postadan türetilip türetilmediğini anlamak için okunur; yanıta girmez.
+  const nameOf = (uid: string) => publicName(byId.get(uid)?.display_name, byId.get(uid)?.email);
 
   const me = user
     ? {
+        // Kendi adı kendine tam gösterilir (yazma alanının yanındaki baş harfler için).
         name: byId.get(user.id)?.display_name?.trim() || String(user.user_metadata?.display_name ?? user.user_metadata?.full_name ?? "").trim() || (user.email ?? "").split("@")[0],
+        anonymous: !nameOf(user.id),
         avatar: byId.get(user.id)?.avatar_url ?? null,
         confirmed: Boolean(user.email_confirmed_at || user.confirmed_at),
+        banned: isBanned(user),
+        canComment: !post.data?.is_premium || (await canReadPremium(user)),
         editor: permsOf(roleOf(user), user.app_metadata).includes("comments.moderate"),
       }
     : null;
