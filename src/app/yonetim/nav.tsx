@@ -2,6 +2,7 @@
 // Yönetim menüsü: gruplu, ikonlu, büyük tıklama alanları; next/link ile (sayfalar arası tam yükleme yok).
 // Masaüstünde yan sütun, mobilde yatay kaydırılan şerit.
 import {
+  Heart,
   Bell,
   BookOpen,
   CreditCard,
@@ -37,6 +38,7 @@ const ICON: Record<string, LucideIcon> = {
   "/yonetim/aboneler": CreditCard,
   "/yonetim/mesajlar": Mail,
   "/yonetim/yorumlar": MessageSquare,
+  "/yonetim/begeniler": Heart,
   "/yonetim/kullanicilar": ShieldCheck,
   "/yonetim/ayarlar": Settings,
   "/yonetim/kayitlar": History,

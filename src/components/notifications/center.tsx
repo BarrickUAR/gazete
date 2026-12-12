@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { NOTIFY_KINDS, type NotificationDTO, type NotifyKind } from "@/lib/notify-kinds";
 import { dayLabel, KindIcon, NotificationRow } from "./parts";
-import { loadMoreNotifications, markAllRead, markRead, savePrefs, useNotifications } from "./store";
+import { loadMoreNotifications, markAllRead, markRead, savePrefs, sendTestNotification, useNotifications } from "./store";
 import { DESKTOP_KEY } from "./toaster";
 
 const card = "rounded-xl border border-line bg-bg-2";
@@ -15,6 +15,7 @@ export function NotificationCenter({ kinds, initialOff }: { kinds: NotifyKind[];
   const [tab, setTab] = useState<"all" | "unread">("all");
   const [kind, setKind] = useState<string>("");
   const [busy, setBusy] = useState(false);
+  const [testing, setTesting] = useState(false);
   const router = useRouter();
 
   const shown = useMemo(() => items.filter((n) => (tab === "unread" ? !n.read_at : true) && (!kind || n.kind === kind)), [items, tab, kind]);
@@ -62,6 +63,20 @@ export function NotificationCenter({ kinds, initialOff }: { kinds: NotifyKind[];
               ))}
             </select>
           </div>
+          <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            disabled={testing}
+            onClick={async () => {
+              setTesting(true);
+              await sendTestNotification();
+              setTesting(false);
+            }}
+            className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-line-2 px-4 text-[15px] font-medium text-fg-2 hover:border-fg-3 disabled:opacity-40"
+          >
+            <Bell aria-hidden className="h-[18px] w-[18px]" />
+            {testing ? "Gönderiliyor…" : "Deneme bildirimi"}
+          </button>
           <button
             type="button"
             onClick={() => markAllRead()}
@@ -71,6 +86,7 @@ export function NotificationCenter({ kinds, initialOff }: { kinds: NotifyKind[];
             <CheckCheck aria-hidden className="h-[18px] w-[18px]" />
             Tümünü okundu say
           </button>
+          </div>
         </div>
 
         <div className={`${card} overflow-hidden`}>
@@ -96,7 +112,7 @@ export function NotificationCenter({ kinds, initialOff }: { kinds: NotifyKind[];
             <div className="px-6 py-14 text-center">
               <Bell aria-hidden className="mx-auto h-10 w-10 text-line-2" />
               <p className="mt-3 text-[17px] font-semibold">{tab === "unread" || kind ? "Bu süzgeçte bildirim yok" : "Henüz bildirim yok"}</p>
-              <p className="mx-auto mt-1 max-w-[46ch] text-[15px] text-muted">Bir yazı onaya gönderildiğinde, yorum ya da mesaj geldiğinde burada ve ekranın sağ altında görünecek.</p>
+              <p className="mx-auto mt-1 max-w-[46ch] text-[15px] text-muted">Yorum, beğeni, yeni üye, mesaj, abonelik ya da onay bekleyen yazı olunca burada, menüdeki sayaçta ve ekranın sağ altında görünür. Kendi yaptığınız işlemler size bildirilmez.</p>
             </div>
           )}
           {groups.map((g) => (

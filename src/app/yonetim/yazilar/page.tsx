@@ -119,10 +119,17 @@ export default async function Posts({ searchParams }: PageProps<"/yonetim/yazila
                   {(() => {
                     const x = stats.get(r.id);
                     if (!x || (!x.likes && !x.comments)) return <span className="text-muted">—</span>;
+                    // Beğeni ve yorum ayrı bağlantı: beğenenler listesi / yorum moderasyonu
                     return (
-                      <Link href={`/yonetim/yorumlar?yazi=${r.id}`} className="hover:text-fg" title={`${x.likes} beğeni, ${x.comments} yorum`}>
-                        ♥ {x.likes} · {x.comments} yorum
-                      </Link>
+                      <span className="whitespace-nowrap">
+                        <Link href={`/yonetim/begeniler?yazi=${r.id}`} className="hover:text-fg" title={`${x.likes} beğeni: beğenenleri gör`}>
+                          ♥ {x.likes}
+                        </Link>
+                        {" · "}
+                        <Link href={`/yonetim/yorumlar?yazi=${r.id}`} className="hover:text-fg" title={`${x.comments} yorum: yorumları gör`}>
+                          {x.comments} yorum
+                        </Link>
+                      </span>
                     );
                   })()}
                 </td>

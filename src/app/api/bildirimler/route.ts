@@ -4,7 +4,7 @@
 // Kimlik yalnız oturum çerezinden okunur; tüm sorgular recipient = oturumdaki kullanıcı ile sınırlıdır.
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
-import { currentUser } from "@/lib/access";
+import { currentUser, roleOf } from "@/lib/access";
 import { isNotifyKind, type NotificationDTO } from "@/lib/notify-kinds";
 import { hasServiceRole, serviceClient } from "@/lib/supabase/clients";
 
@@ -58,6 +58,7 @@ const Body = z.discriminatedUnion("action", [
   z.object({ action: z.literal("read"), ids: z.array(z.number().int().positive()).min(1).max(200) }),
   z.object({ action: z.literal("unread"), ids: z.array(z.number().int().positive()).min(1).max(200) }),
   z.object({ action: z.literal("read_all") }),
+  z.object({ action: z.literal("test") }),
   z.object({ action: z.literal("prefs"), off: z.array(z.string().max(40)).max(40) }),
 ]);
 
@@ -78,6 +79,16 @@ export async function POST(req: NextRequest) {
     const off = [...new Set(b.off.filter(isNotifyKind))];
     const { error } = await db.auth.admin.updateUserById(user.id, { user_metadata: { ...(user.user_metadata ?? {}), notif_off: off } });
     return error ? json({ error: "server" }, 500) : json({ ok: true, off });
+  }
+  if (b.action === "test") {
+    // Yalnız ekip: kendine bir deneme bildirimi (zil, kenar çubuğu sayacı ve sağ alt bildirimi denemek için).
+    if (roleOf(user) === "subscriber") return json({ error: "forbidden" }, 403);
+    const { count: recent } = await db.from("notifications").select("id", { count: "exact", head: true }).eq("recipient", user.id).eq("kind", "system").gte("created_at", new Date(Date.now() - 60_000).toISOString());
+    if ((recent ?? 0) >= 3) return json({ error: "rate" }, 429);
+    const { error } = await db.from("notifications").insert({ recipient: user.id, kind: "system", title: "Deneme bildirimi", body: "Bildirimler çalışıyor. Yeni yorum, beğeni, üye, mesaj ve abonelikler burada görünür.", href: "/yonetim/bildirimler" });
+    if (error) return json({ error: "server" }, 500);
+    const { count } = await db.from("notifications").select("id", { count: "exact", head: true }).eq("recipient", user.id).is("read_at", null);
+    return json({ ok: true, unread: count ?? 0 });
   }
   const base = db.from("notifications").update({ read_at: b.action === "unread" ? null : now }).eq("recipient", user.id);
   const { error } = b.action === "read_all" ? await base.is("read_at", null) : await base.in("id", b.ids);

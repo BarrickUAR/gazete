@@ -6,11 +6,13 @@ import {
   CircleCheck,
   CreditCard,
   FileClock,
+  Heart,
   Mail,
   MessageSquare,
   Reply,
   ShieldCheck,
   Undo2,
+  UserPlus,
   type LucideIcon,
 } from "lucide-react";
 import type { NotificationDTO } from "@/lib/notify-kinds";
@@ -22,6 +24,9 @@ const ICON: Record<string, { Icon: LucideIcon; cls: string }> = {
   "post.scheduled": { Icon: CalendarClock, cls: "bg-[#e8f0fb] text-[#1d4f91]" },
   "comment.new": { Icon: MessageSquare, cls: "bg-[#e8f0fb] text-[#1d4f91]" },
   "comment.reply": { Icon: Reply, cls: "bg-[#e8f0fb] text-[#1d4f91]" },
+  "post.like": { Icon: Heart, cls: "bg-[#fdecec] text-[#a42828]" },
+  "member.new": { Icon: UserPlus, cls: "bg-[#e6f4ea] text-[#17663a]" },
+  "system": { Icon: Bell, cls: "bg-[#eef0f3] text-[#3d4652]" },
   "message.new": { Icon: Mail, cls: "bg-[#f1ebfa] text-[#5b3a8c]" },
   "sub.new": { Icon: CreditCard, cls: "bg-[#e6f4ea] text-[#17663a]" },
   "sub.status": { Icon: CreditCard, cls: "bg-[#e6f4ea] text-[#17663a]" },

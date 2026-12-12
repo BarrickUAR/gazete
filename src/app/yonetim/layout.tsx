@@ -57,6 +57,7 @@ const ITEMS: NavItem[] = [
   { href: "/yonetim/aboneler", label: "Aboneler", need: "subscribers.view", group: "Okurlar" },
   { href: "/yonetim/mesajlar", label: "Mesajlar", need: "messages.view", group: "Okurlar" },
   { href: "/yonetim/yorumlar", label: "Yorumlar", need: "comments.moderate", group: "Okurlar" },
+  { href: "/yonetim/begeniler", label: "Beğeniler", need: "members.view", group: "Okurlar" },
   { href: "/yonetim/kullanicilar", label: "Ekip ve yetkiler", need: "users.manage", group: "Yönetim" },
   { href: "/yonetim/ayarlar", label: "Site ayarları", need: "settings.manage", group: "Yönetim" },
   { href: "/yonetim/kayitlar", label: "İşlem kayıtları", need: "audit.view", group: "Yönetim" },

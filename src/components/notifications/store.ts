@@ -93,6 +93,15 @@ export async function markAllRead() {
   chan?.postMessage("sync");
 }
 
+/** Kendine deneme bildirimi gönderir ve listeyi tazeler (zil, kenar çubuğu sayacı, sağ alt uyarı). */
+export async function sendTestNotification() {
+  const d = await post({ action: "test" });
+  if (!d) return false;
+  await refreshNotifications();
+  chan?.postMessage("sync");
+  return true;
+}
+
 export async function savePrefs(off: string[]) {
   const d = await post({ action: "prefs", off });
   return d?.off ?? null;

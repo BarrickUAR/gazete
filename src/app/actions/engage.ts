@@ -4,7 +4,7 @@
 // girdiler zod ile doğrulanır, kullanıcı başına hız sınırı uygulanır. Haber sayfaları statik kalır (ISR): canlı sayılar
 // /api/etkilesim/[id] üzerinden okunur, burada önbellek boşaltılmaz.
 import { z } from "zod";
-import { notifyPerm, notifyUsers, postInfo } from "@/lib/notify";
+import { nameOf, notifyPerm, notifyUsers, postInfo } from "@/lib/notify";
 import { postHref } from "@/lib/site";
 import type { Locale } from "@/i18n/config";
 import type { PostType } from "@/lib/types";
@@ -58,6 +58,33 @@ async function commentFlood(uid: string) {
 }
 
 /* ───────── Beğeni ───────── */
+/** Beğeni bildirimi: beğen-vazgeç-beğen ile çoğalmasın diye aynı okur + aynı yazı için 24 saatte bir kez. */
+async function notifyLike(postId: string, uid: string, total: number) {
+  try {
+    const db = serviceClient();
+    const { count } = await db
+      .from("notifications")
+      .select("id", { count: "exact", head: true })
+      .eq("kind", "post.like")
+      .eq("actor", uid)
+      .eq("entity_id", postId)
+      .gte("created_at", new Date(Date.now() - 86_400_000).toISOString());
+    if (count) return;
+    const [info, who] = await Promise.all([postInfo(postId), nameOf(uid)]);
+    await notifyPerm("members.view", {
+      kind: "post.like",
+      actor: uid,
+      title: `${who}, “${info.title}” yazısını beğendi`,
+      body: total > 1 ? `Yazının toplam ${total} beğenisi var.` : "Yazının ilk beğenisi.",
+      href: `/yonetim/begeniler?yazi=${postId}`,
+      entity: "post_likes",
+      entityId: postId,
+    });
+  } catch (e) {
+    console.error("notifyLike", e);
+  }
+}
+
 export async function toggleLike(postIdRaw: string): Promise<{ ok: true; liked: boolean; likes: number } | Fail> {
   const postId = PostId.safeParse(postIdRaw);
   if (!postId.success) return { ok: false, error: "invalid" };
@@ -73,6 +100,7 @@ export async function toggleLike(postIdRaw: string): Promise<{ ok: true; liked: 
     : await db.from("post_likes").upsert({ post_id: postId.data, user_id: r.user.id }, { onConflict: "post_id,user_id", ignoreDuplicates: true });
   if (error) return { ok: false, error: "server" };
   const { data: st } = await db.from("post_stats").select("likes").eq("post_id", postId.data).maybeSingle();
+  if (!had) await notifyLike(postId.data, r.user.id, st?.likes ?? 0);
   return { ok: true, liked: !had, likes: st?.likes ?? 0 };
 }
 

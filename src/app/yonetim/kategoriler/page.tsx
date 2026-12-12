@@ -1,7 +1,9 @@
 // Kategoriler (bölümler, alt bölümler, üst menü; tema: T2 genel / T8 Diplomasi) ve etiketler. Editör+.
 import type { Metadata } from "next";
 import { deleteCategory, deleteTag, mergeTags, moveCategoryPosts, saveCategory, saveTag } from "@/app/actions/taxonomy";
+import { CategoryNames } from "@/components/admin/category-names";
 import { ConfirmButton } from "@/components/admin/confirm-button";
+import { EditDialog } from "@/components/admin/edit-dialog";
 import { btn, Card, Flash, input, label, PageHead, td, th } from "@/components/admin/ui";
 import { requireStaff } from "@/lib/admin/auth";
 import { serviceClient } from "@/lib/supabase/clients";
@@ -32,55 +34,106 @@ async function usage() {
 
 const tx = (c: Cat, l: string) => c.category_translations.find((t) => t.locale === l);
 
+const sec = "text-[13px] font-semibold uppercase tracking-[0.06em] text-muted";
+const radioCard = "flex cursor-pointer items-start gap-3 rounded-lg border border-line p-3 transition-colors duration-150 hover:border-fg-3 has-[:checked]:border-accent has-[:checked]:bg-accent/5";
+
+/** Kategori formu: adlar/adresler, yerleşim (üst bölüm, menü, sıra), tasarım. Yeni ve düzenleme aynı alanları kullanır. */
 function CategoryFields({ c, all }: { c?: Cat; all: Cat[] }) {
   // Yalnız tek kademe: üst bölüm adayı = kendisi olmayan, başka bölümün altında olmayan kategoriler.
   const parents = all.filter((x) => x.id !== c?.id && !x.parent_id);
-  const hasKids = !!c && all.some((x) => x.parent_id === c.id);
+  const kids = c ? all.filter((x) => x.parent_id === c.id) : [];
+  const isChild = !!c?.parent_id;
+  const parent = isChild ? all.find((x) => x.id === c!.parent_id) : null;
+  const pick = (k: "name" | "slug") => Object.fromEntries((["tr", "en", "ar"] as const).map((l) => [l, c ? tx(c, l)?.[k] : ""]));
   return (
-    <div className="grid gap-3 sm:grid-cols-3">
-      {(["tr", "en", "ar"] as const).map((l) => (
-        <div key={l} className="space-y-2">
+    <div className="space-y-6">
+      <section className="space-y-3">
+        <h3 className={sec}>Ad ve adres</h3>
+        <CategoryNames names={pick("name")} slugs={pick("slug")} />
+      </section>
+
+      <section className="space-y-3">
+        <h3 className={sec}>Yerleşim</h3>
+        <div className="grid gap-4 sm:grid-cols-[1.4fr_1fr]">
           <label className="block">
-            <span className={label}>Ad ({l.toUpperCase()}){l === "tr" ? " *" : ""}</span>
-            <input name={`name_${l}`} defaultValue={c ? tx(c, l)?.name : ""} required={l === "tr"} maxLength={80} dir={l === "ar" ? "rtl" : undefined} className={input} />
+            <span className={label}>Üst bölüm</span>
+            <select name="parent" defaultValue={c?.parent_id ?? ""} disabled={kids.length > 0} className={input}>
+              <option value="">— Yok (ana bölüm)</option>
+              {parents.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {tx(p, "tr")?.name ?? p.id}
+                </option>
+              ))}
+            </select>
+            <span className="mt-1 block text-[13px] text-muted">
+              {kids.length > 0 ? "Alt bölümü olan bir bölüm başka bölümün altına taşınamaz." : "Alt bölüm, üst bölümün açılır menüsünde ve sayfasında listelenir."}
+            </span>
           </label>
           <label className="block">
-            <span className={label}>Kısa ad / URL ({l.toUpperCase()})</span>
-            <input name={`slug_${l}`} defaultValue={c ? tx(c, l)?.slug : ""} maxLength={80} placeholder="boş bırakılırsa addan üretilir" className={`${input} font-mono text-[14px]`} />
+            <span className={label}>Sıra</span>
+            <input name="sort" type="number" min={0} max={9999} defaultValue={c?.sort ?? 100} className={`${input} tnum`} />
+            <span className="mt-1 block text-[13px] text-muted">Küçük sayı önce gelir.</span>
           </label>
         </div>
-      ))}
-      <label className="block">
-        <span className={label}>Tasarım</span>
-        <select name="theme" defaultValue={c?.theme ?? "default"} className={input}>
-          <option value="default">Genel (T2, koyu)</option>
-          <option value="foreign">Diplomasi ve Dış Politika (T8, lacivert-krem)</option>
-        </select>
-        <span className="mt-1 block text-[13px] text-muted">Alt bölümlerde üst bölümün tasarımı kullanılır.</span>
-      </label>
-      <label className="block">
-        <span className={label}>Üst bölüm</span>
-        <select name="parent" defaultValue={c?.parent_id ?? ""} disabled={hasKids} className={input}>
-          <option value="">— Yok (ana bölüm)</option>
-          {parents.map((p) => (
-            <option key={p.id} value={p.id}>
-              {tx(p, "tr")?.name ?? p.id}
-            </option>
-          ))}
-        </select>
-        {hasKids && <span className="mt-1 block text-[13px] text-muted">Alt bölümü olan bir bölüm başka bölümün altına taşınamaz.</span>}
-      </label>
-      <label className="flex items-center gap-2.5 self-end pb-3 text-[15px] text-fg-2">
-        <input type="checkbox" name="in_menu" defaultChecked={c?.in_menu ?? false} className="h-4 w-4 accent-[var(--accent)]" />
-        Üst menüde göster <span className="text-muted">(yalnız ana bölümler)</span>
-      </label>
-      <label className="block">
-        <span className={label}>Sıra (menüde küçük önce)</span>
-        <input name="sort" type="number" min={0} max={9999} defaultValue={c?.sort ?? 100} className={input} />
-      </label>
+        <label className={`${radioCard} ${isChild ? "opacity-60" : ""}`}>
+          <input type="checkbox" name="in_menu" defaultChecked={c?.in_menu ?? false} className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--accent)]" />
+          <span>
+            <span className="block text-[15px] font-medium">Üst menüde göster</span>
+            <span className="block text-[13.5px] text-muted">
+              {isChild ? `Alt bölümler üst menüde ayrı görünmez; “${tx(parent!, "tr")?.name ?? ""}” açılır menüsünde çıkar.` : "Sitenin üst menüsünde bölüm olarak görünür. Menünün sonunda her zaman Haberler gelir."}
+            </span>
+          </span>
+        </label>
+        {kids.length > 0 && (
+          <div className="rounded-lg border border-line p-3">
+            <p className="text-[13.5px] text-muted">Alt bölümler ({kids.length})</p>
+            <ul className="mt-2 flex flex-wrap gap-1.5">
+              {kids.map((k) => (
+                <li key={k.id} className="rounded bg-bg-3 px-2 py-0.5 text-[13.5px] text-fg-2">
+                  {tx(k, "tr")?.name ?? k.id}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </section>
+
+      <section className="space-y-3">
+        <h3 className={sec}>Tasarım</h3>
+        {isChild && <p className="text-[13.5px] text-muted">Alt bölüm, üst bölümün tasarımını kullanır; burada seçilen değer kaydedilirken üst bölümle eşitlenir.</p>}
+        <div className={`grid gap-3 sm:grid-cols-2 ${isChild ? "opacity-60" : ""}`}>
+          <label className={radioCard}>
+            <input type="radio" name="theme" value="default" defaultChecked={(c?.theme ?? "default") === "default"} className="mt-1 h-4 w-4 shrink-0 accent-[var(--accent)]" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-[15px] font-medium">Genel</span>
+              <span className="block text-[13.5px] text-muted">Sitenin ana görünümü (koyu / açık tema).</span>
+              <span aria-hidden className="mt-2 flex h-5 overflow-hidden rounded border border-line">
+                <span className="w-1/2 bg-[#0c0c0b]" />
+                <span className="w-1/4 bg-[#ece7df]" />
+                <span className="w-1/4 bg-[#d23a2f]" />
+              </span>
+            </span>
+          </label>
+          <label className={radioCard}>
+            <input type="radio" name="theme" value="foreign" defaultChecked={c?.theme === "foreign"} className="mt-1 h-4 w-4 shrink-0 accent-[var(--accent)]" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-[15px] font-medium">Diplomasi ve Dış Politika</span>
+              <span className="block text-[13.5px] text-muted">Lacivert-krem dergi görünümü.</span>
+              <span aria-hidden className="mt-2 flex h-5 overflow-hidden rounded border border-line">
+                <span className="w-1/2 bg-[#0f2440]" />
+                <span className="w-1/4 bg-[#f7f4ee]" />
+                <span className="w-1/4 bg-[#c4262e]" />
+              </span>
+            </span>
+          </label>
+        </div>
+      </section>
     </div>
   );
 }
+
+/** Sitedeki adres: kök Diplomasi bölümü kendi sayfasında, diğerleri kategori sayfasında. */
+const siteHref = (c: Cat) => (c.theme === "foreign" && !c.parent_id ? "/diplomasi-ve-dis-politika" : `/kategori/${tx(c, "tr")?.slug ?? ""}`);
 
 function TagFields({ t }: { t?: Tag }) {
   return (
@@ -159,20 +212,37 @@ export default async function Taxonomy({ searchParams }: PageProps<"/yonetim/kat
                       <td className={`${td} text-end tnum`}>{c.sort}</td>
                       <td className={`${td} text-end tnum`}>{n}</td>
                       <td className={`${td} w-[1%]`}>
-                        <details className="group relative">
-                          <summary className={`${btn.secondary} cursor-pointer list-none py-1.5`}>Düzenle</summary>
-                          <div className="absolute end-0 z-10 mt-2 w-[min(760px,88vw)] space-y-4 rounded-lg border border-line bg-bg-2 p-4 shadow-sm">
-                            <VForm action={saveCategory} className="space-y-3">
-                              <input type="hidden" name="id" value={c.id} />
-                              <CategoryFields c={c} all={flat} />
-                              <button className={btn.primary}>Kaydet</button>
-                            </VForm>
-                            <div className="flex flex-wrap items-end gap-3 border-t border-line pt-4">
-                              {n > 0 ? (
+                        <EditDialog
+                          trigger="Düzenle"
+                          title={<>Kategoriyi düzenle: {tx(c, "tr")?.name ?? c.id}</>}
+                          subtitle={
+                            <>
+                              <span className={`rounded px-1.5 py-0.5 text-[12.5px] font-medium ${c.theme === "foreign" ? "bg-[#e6efff] text-[#1f4fa0]" : "bg-bg-3 text-fg-3"}`}>{c.theme === "foreign" ? "Diplomasi" : "Genel"}</span>
+                              {c.parent_id ? <span>Alt bölüm · {tx(flat.find((p) => p.id === c.parent_id) ?? c, "tr")?.name}</span> : <span>Ana bölüm</span>}
+                              {c.in_menu && !c.parent_id && <span className="rounded bg-[#e7f6ec] px-1.5 py-0.5 text-[12.5px] font-medium text-[#1d6b3a]">Menüde</span>}
+                              <span className="tnum">· {n} yazı</span>
+                            </>
+                          }
+                          formId={`cat-${c.id}`}
+                          footerStart={
+                            <a href={siteHref(c)} target="_blank" rel="noopener noreferrer" className="hover:text-fg">
+                              Sitede aç ↗
+                            </a>
+                          }
+                        >
+                          <VForm action={saveCategory} id={`cat-${c.id}`}>
+                            <input type="hidden" name="id" value={c.id} />
+                            <CategoryFields c={c} all={flat} />
+                          </VForm>
+                          <section className="mt-8 space-y-3 rounded-lg border border-[#e7b4b4] p-4">
+                            <h3 className="text-[13px] font-semibold uppercase tracking-[0.06em] text-[#a42828]">Kategoriyi kaldır</h3>
+                            {n > 0 ? (
+                              <>
+                                <p className="text-[14px] text-fg-3">İçinde {n} yazı olduğu için silinemez. Önce yazıları başka bir kategoriye taşıyın; sonra silebilirsiniz.</p>
                                 <VForm action={moveCategoryPosts} className="flex flex-wrap items-end gap-2">
                                   <input type="hidden" name="from" value={c.id} />
-                                  <label>
-                                    <span className={label}>{n} yazıyı taşı →</span>
+                                  <label className="min-w-[220px] flex-1">
+                                    <span className={label}>{n} yazıyı şuraya taşı</span>
                                     <select name="to" required className={input} defaultValue="">
                                       <option value="" disabled>
                                         Kategori seçin
@@ -181,27 +251,28 @@ export default async function Taxonomy({ searchParams }: PageProps<"/yonetim/kat
                                         .filter((x) => x.id !== c.id)
                                         .map((x) => (
                                           <option key={x.id} value={x.id}>
+                                            {x.parent_id ? "↳ " : ""}
                                             {tx(x, "tr")?.name ?? x.id}
                                           </option>
                                         ))}
                                     </select>
                                   </label>
                                   <ConfirmButton message={`${n} yazı taşınacak. Emin misiniz?`} className={btn.secondary}>
-                                    Taşı
+                                    Yazıları taşı
                                   </ConfirmButton>
                                 </VForm>
-                              ) : (
-                                <VForm action={deleteCategory} summary={false}>
-                                  <input type="hidden" name="id" value={c.id} />
-                                  <ConfirmButton message="Kategori kalıcı olarak silinecek. Emin misiniz?" className={btn.danger}>
-                                    Kategoriyi sil
-                                  </ConfirmButton>
-                                </VForm>
-                              )}
-                              {n > 0 && <p className="text-[13.5px] text-muted">İçinde yazı olan kategori silinemez; önce yazıları taşıyın.</p>}
-                            </div>
-                          </div>
-                        </details>
+                              </>
+                            ) : (
+                              <VForm action={deleteCategory} summary={false} className="flex flex-wrap items-center justify-between gap-3">
+                                <input type="hidden" name="id" value={c.id} />
+                                <p className="text-[14px] text-fg-3">Bu kategoride yazı yok. Silinirse geri alınamaz{flat.some((x) => x.parent_id === c.id) ? "; alt bölümleri ana bölüme dönüşür" : ""}.</p>
+                                <ConfirmButton message="Kategori kalıcı olarak silinecek. Emin misiniz?" className={btn.danger}>
+                                  Kategoriyi sil
+                                </ConfirmButton>
+                              </VForm>
+                            )}
+                          </section>
+                        </EditDialog>
                       </td>
                     </tr>
                   );
@@ -209,13 +280,13 @@ export default async function Taxonomy({ searchParams }: PageProps<"/yonetim/kat
               </tbody>
             </table>
           </div>
-          <details className="mt-4 rounded-md border border-dashed border-line-2 p-3">
-            <summary className="cursor-pointer text-[15px] font-medium text-accent">+ Yeni kategori</summary>
-            <VForm action={saveCategory} className="mt-4 space-y-3">
-              <CategoryFields all={flat} />
-              <button className={btn.primary}>Kategori ekle</button>
-            </VForm>
-          </details>
+          <div className="mt-4">
+            <EditDialog trigger="+ Yeni kategori" triggerClass={btn.secondary} title="Yeni kategori" subtitle="Ana bölüm ya da bir bölümün alt bölümü olabilir." formId="cat-new" submitLabel="Kategori ekle">
+              <VForm action={saveCategory} id="cat-new">
+                <CategoryFields all={flat} />
+              </VForm>
+            </EditDialog>
+          </div>
         </Card>
       </section>
 

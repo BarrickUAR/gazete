@@ -7,6 +7,7 @@ import type { EmailOtpType } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 import { href, withQuery } from "@/i18n/routes";
 import { isLocale, type Locale } from "@/i18n/config";
+import { notifyPerm } from "@/lib/notify";
 import { hasServiceRole, hasSupabase, serviceClient, sessionClient } from "@/lib/supabase/clients";
 
 export const dynamic = "force-dynamic";
@@ -55,6 +56,16 @@ export async function GET(req: NextRequest) {
       const meta = u.user_metadata ?? {};
       const avatar = (meta.avatar_url ?? meta.picture ?? null) as string | null;
       if (avatar) await serviceClient().from("profiles").update({ avatar_url: String(avatar).slice(0, 500) }).eq("id", u.id).is("avatar_url", null);
+      // Yeni üye bildirimi: hesabın ilk doğrulanmış girişinde bir kez (işaret app_metadata'da, yalnız sunucu yazar).
+      if (!u.app_metadata?.member_notified) {
+        await serviceClient().auth.admin.updateUserById(u.id, { app_metadata: { ...(u.app_metadata ?? {}), member_notified: true } });
+        const fresh = Date.now() - new Date(u.created_at).getTime() < 7 * 86_400_000;
+        if (fresh) {
+          const name = String(meta.full_name ?? meta.name ?? "").trim() || (u.email ?? "").split("@")[0];
+          const via = u.app_metadata?.provider === "google" ? "Google ile" : "e-postayla";
+          await notifyPerm("members.view", { kind: "member.new", actor: u.id, title: `Yeni üye: ${name}`, body: `${u.email ?? ""} · ${via} kayıt oldu`, href: `/yonetim/uyeler/${u.id}`, entity: "profiles", entityId: u.id });
+        }
+      }
     }
   }
 

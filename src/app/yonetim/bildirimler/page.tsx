@@ -16,10 +16,12 @@ const NEED: Partial<Record<NotifyKind, Perm>> = {
   "post.published": "posts.write",
   "post.scheduled": "posts.write",
   "comment.new": "comments.moderate",
+  "post.like": "members.view",
+  "member.new": "members.view",
   "message.new": "messages.view",
   "sub.new": "subscribers.view",
 };
-const PANEL: NotifyKind[] = ["post.review", "post.returned", "post.published", "post.scheduled", "comment.new", "message.new", "sub.new", "team.access", "comment.reply"];
+const PANEL: NotifyKind[] = ["post.review", "post.returned", "post.published", "post.scheduled", "comment.new", "post.like", "member.new", "message.new", "sub.new", "team.access", "comment.reply"];
 
 export default async function Page() {
   const { user, perms } = await requireStaff("author", "/yonetim/bildirimler");

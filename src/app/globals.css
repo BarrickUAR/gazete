@@ -608,3 +608,24 @@ img {
 .prose-legal li + li {
   margin-top: 0.35em;
 }
+
+/* Yönetim düzenleme penceresi: açıkken sayfa kaymaz; giriş 180 ms (hareket azaltmada anlık). */
+html:has(dialog.admin-dialog[open]) {
+  overflow: hidden;
+}
+dialog.admin-dialog[open] {
+  animation: admin-dialog-in 0.18s ease-out;
+}
+dialog.admin-dialog[open]::backdrop {
+  animation: admin-backdrop-in 0.18s ease-out;
+}
+@keyframes admin-dialog-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.985); }
+}
+@keyframes admin-backdrop-in {
+  from { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog.admin-dialog[open],
+  dialog.admin-dialog[open]::backdrop { animation: none; }
+}
